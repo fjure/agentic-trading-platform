@@ -26,3 +26,7 @@ Die Migrationen 0062 und 0063 erhalten bestehende Paper-Rollenrechte. Der Erklä
 - Der PostgreSQL-Worker-Test legte offen, dass der gemeinsame Claim-Lock auf Dialogläufe begrenzt war. Der Lock bindet jetzt den Lauf-Typ an den bestätigten Zweck. Die fokussierte Nachprüfung bestand mit allen vier Worker-Szenarien.
 - Die vollständige lokale Contract-Suite bestand mit 2.503 Fällen. Sieben kombinierte Docker/PostgreSQL-Tests bestanden in 112,08 Sekunden. JUnit-SHA256: `05d4873b4b92cb60d0f519c3b74b916270296fee198362c80db5ae26fe76d942`.
 - Der unabhängige Review identifizierte zusätzlich, dass die generische Providerliste ausschließlich Dialogbereitschaft meldet. Der Erklärungsstatus liefert jetzt den eigenen Profilhinweis. Der produktionsnahe PostgreSQL-Nachtest bestand mit diesem Hinweis, und alle fünf fokussierten Chromium-Prüfungen waren grün. JUnit-SHA256: `f4f5713a7a4927f98954421d169ae174ad01b3ddea3c6885babb300db47bd936`.
+
+## GitHub-Integration
+
+[Contracts](https://github.com/fjure/agentic-trading-platform/actions/runs/47197586881) und [Research integration](https://github.com/fjure/agentic-trading-platform/actions/runs/47197586892) bestanden auf `e7b64c5950565da05b61000fe19feee82b6ce141`. Der Merge `b61d9fee3afa8fbd6e16a04ea6f88e701282c5fa` übernahm denselben geprüften Git-Baum nach main.

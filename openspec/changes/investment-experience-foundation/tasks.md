@@ -16,7 +16,7 @@ Die verlinkten Work Packages enthalten Abhängigkeiten und Abnahmekriterien. Der
 
 ## 4. Portfolio Insights und begrenzte Erklärung
 
-- [ ] 4.1 [IEF-04](work-packages/IEF-04.md) Lokale begrenzte synchrone Analysen mit POST/GET aus D3 persistieren Methoden-/Snapshotreferenz, keine zweite Queue. Qualitätsbefunde sofort, Gewichte nur bei ausreichender Bewertungsbasis. Neuer Zweck PORTFOLIO_EXPLANATION_V1 mit minimiertem Projektor, eigener Policy/Rollen-/Schema-/Budgetbindung und Gatewayvalidator im vorhandenen Supervisor; kein Hypothesenkanal-Missbrauch. Verifikation: paketbezogene Positiv-/Negativfälle, Dokumentation und unabhängigen Review gemäß Work Package nachweisen.
+- [x] 4.1 [IEF-04](work-packages/IEF-04.md) Lokale begrenzte synchrone Analysen mit POST/GET aus D3 persistieren Methoden-/Snapshotreferenz, keine zweite Queue. Qualitätsbefunde sofort, Gewichte nur bei ausreichender Bewertungsbasis. Neuer Zweck PORTFOLIO_EXPLANATION_V1 mit minimiertem Projektor, eigener Policy/Rollen-/Schema-/Budgetbindung und Gatewayvalidator im vorhandenen Supervisor; kein Hypothesenkanal-Missbrauch. Verifikation: paketbezogene Positiv-/Negativfälle, Dokumentation und unabhängigen Review gemäß Work Package nachweisen.
 
 ## 5. Strategy Discovery
 

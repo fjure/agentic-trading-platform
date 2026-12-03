@@ -45,6 +45,6 @@ Eigene Component-/API-/SQL-/Securityprüfungen und betroffene Regressionen mit Q
 
 ## Apply-Status
 
-Portfolio Insights und zweckgebundene optionale Erklärung lokal umgesetzt. Remote-CI und Integration sind offen. Die menschliche Abnahme findet in IEF-09 statt.
+Portfolio Insights technisch abgeschlossen und mit Merge `b61d9fee3afa8fbd6e16a04ea6f88e701282c5fa` in main integriert. [Contracts](https://github.com/fjure/agentic-trading-platform/actions/runs/47197586881) und [Research integration](https://github.com/fjure/agentic-trading-platform/actions/runs/47197586892) bestanden auf `e7b64c5950565da05b61000fe19feee82b6ce141`. Die menschliche Abnahme findet in IEF-09 statt.
 
 Prüfevidenz, konkreter Dependencyblocker und Wiederanlauf: `docs/evidence/ief-apply-status.md`. Keine Änderung normativer Anforderungen oder Abnahmeschwellen. Issue und Taskcheckbox bleiben bis zur vollständigen Definition of Done offen.
