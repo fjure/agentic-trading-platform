@@ -13,7 +13,7 @@ Verifizierter Remote-main und lokaler Issue-Branch-HEAD: `82139cd2f4a87d88b92612
 | IEF-01 / #107 | Additive Contracts, generierter Client und Router/Prototyp lokal umgesetzt. Contract-Suite und ausgewählte Browserregression bestanden. [Paketnachweis](ief-01.md) | Technisch abgeschlossen und nach main integriert. Die formative Prüfung gehört zu IEF-09. |
 | IEF-02 / #108 | Technisch abgeschlossen und nach main integriert. [Paketnachweis](ief-02.md) | Die menschliche Prüfung IEF-T-O05 gehört zu IEF-09. |
 | IEF-03 / #109 | Technisch abgeschlossen und nach main integriert. [Paketnachweis](ief-03.md) | Die integrierte menschliche Prüfung gehört zu IEF-09. |
-| IEF-04 / #110 | Offen. Die lokale Analyse und externe Erklärung stehen aus. | IEF-03 und ARP-10 sind technisch erfüllt. Reale Zweck-, Provider- und Kostenfreigaben gelten weiterhin separat. |
+| IEF-04 / #110 | Lokale Analyse und optionaler Erklärungsweg umgesetzt. [Paketnachweis](ief-04.md) | Remote-CI und Integration. Reale Zweck-, Provider- und Kostenfreigaben gelten weiterhin separat. |
 | IEF-05 / #111 | Offen. Die Registerprojektion steht aus. | IEF-01 ist technisch erfüllt. |
 | IEF-06 / #112 | Nicht begonnen; keine neue persistente Taskprojektion | IEF-01 und IEF-04; bestehender Supervisor bleibt zuständig |
 | IEF-07 / #113 | Nicht begonnen; neue Preview-/Guided-Laufzeit nicht implementiert | IEF-01, IEF-03 und IEF-05; bestehender Human-/Risk-/Executionpfad unverändert |

@@ -39,6 +39,10 @@ class AgentOperation:
     query: tuple[str, ...]
 
     @property
+    def portfolio(self) -> bool:
+        return self.path.startswith(BASE + "/portfolio-analyses/")
+
+    @property
     def setup(self) -> bool:
         return self.path.startswith(SETUP + "/")
 
@@ -48,6 +52,26 @@ def _operation(operation_id, method, path, responses, *, request=None, query=())
 
 
 OPERATIONS = (
+    _operation(
+        "createPortfolioProcessingPreview", "POST",
+        BASE + "/portfolio-analyses/{analysisId}/processing-previews",
+        {201: "PortfolioProcessingPreviewV1"}, request="PortfolioProcessingPreviewRequestV1",
+    ),
+    _operation(
+        "decidePortfolioProcessing", "POST",
+        BASE + "/portfolio-analyses/{analysisId}/processing-decisions",
+        {200: "PortfolioProcessingStatusV1"}, request="PortfolioProcessingDecisionV1",
+    ),
+    _operation(
+        "getPortfolioProcessingStatus", "GET",
+        BASE + "/portfolio-analyses/{analysisId}/processing",
+        {200: "PortfolioProcessingStatusV1"},
+    ),
+    _operation(
+        "getPortfolioProcessingResult", "GET",
+        BASE + "/portfolio-analyses/{analysisId}/processing-results/{resultId}",
+        {200: "PortfolioProcessingResultV1"},
+    ),
     _operation(
         "createAgentProcessingPreview",
         "POST",
@@ -278,7 +302,19 @@ def _contract():
 
 
 @cache
+def _ief_contract():
+    root = Path(__file__).resolve().parents[2]
+    path = root / "contracts/schemas/investment-experience-v1.schema.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@cache
 def _validator(component):
+    if component.startswith("PortfolioProcessing") or component == "InvestmentProblemV1":
+        contract = {k: v for k, v in _ief_contract().items() if k != "oneOf"}
+        return Draft202012Validator(
+            {**contract, "$ref": "#/components/schemas/" + component}, format_checker=FORMATS,
+        )
     return Draft202012Validator(
         {**_contract(), "$ref": "#/$defs/" + component}, format_checker=FORMATS
     )
@@ -298,6 +334,16 @@ def _disabled_provider_readiness():
     ):
         raise ValueError("invalid disabled research provider catalog")
     return value
+
+
+def valid_portfolio_projection(value) -> bool:
+    return _validator("PortfolioProcessingProjectionV1").is_valid(value) and all(
+        finding["unit"] == "NONE" and finding["value"] is None for finding in value["findings"]
+    )
+
+
+def portfolio_research_path(path: str) -> bool:
+    return path.startswith(BASE + "/portfolio-analyses/")
 
 
 def agent_research_path(path: str) -> bool:
@@ -388,7 +434,20 @@ def _approval_problem(operation, status):
     )
 
 
+_PORTFOLIO_PROBLEMS = {
+    401: ("SESSION_REQUIRED",),
+    403: ("REQUEST_FORBIDDEN",),
+    404: ("RESOURCE_NOT_FOUND",),
+    409: ("VERSION_CONFLICT", "PROCESSING_GRANT_REQUIRED", "IDEMPOTENCY_CONFLICT"),
+    422: ("INVALID_REQUEST",),
+    429: ("CAPABILITY_UNAVAILABLE",),
+    503: ("PROVIDER_UNAVAILABLE", "CAPABILITY_UNAVAILABLE"),
+}
+
+
 def _problem_codes(operation, status):
+    if operation is not None and operation.portfolio:
+        return _PORTFOLIO_PROBLEMS.get(status, ())
     if _approval_problem(operation, status):
         return _APPROVAL_PROBLEMS[status]
     return _PROBLEMS.get(status, ())
@@ -404,6 +463,12 @@ def problem_value(status, code, trace, operation=None):
     if not isinstance(trace, str) or not TRACE.fullmatch(trace):
         trace = secrets.token_hex(16)
     approval = _approval_problem(operation, status)
+    if operation is not None and operation.portfolio:
+        return {
+            "type": f"urn:atl:experience:{code.lower()}",
+            "title": "Portfolio-Erklärung derzeit nicht verfügbar",
+            "status": status, "code": code, "traceId": trace,
+        }
     return {
         "type": "https://agentic-trading-lab.invalid/problems/agent-"
         + ("approval" if approval else "processing"),
@@ -416,7 +481,9 @@ def problem_value(status, code, trace, operation=None):
 
 def validate_problem(operation, status, value):
     component = (
-        "AgentQuantApprovalProblemV1"
+        "InvestmentProblemV1"
+        if operation is not None and operation.portfolio
+        else "AgentQuantApprovalProblemV1"
         if _approval_problem(operation, status)
         else "AgentProcessingProblem"
     )

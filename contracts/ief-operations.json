@@ -286,5 +286,23 @@
       "IEF-T-P08"
     ],
     "contractValidation": "scripts/validate-contracts.py; scripts/check-angular-client.ps1"
+  },
+  "getPortfolioProcessingResult": {
+    "path": "/api/v1/research/agent/portfolio-analyses/{analysisId}/processing-results/{resultId}",
+    "method": "get",
+    "implementationPackage": "IEF-04",
+    "contractPackage": "IEF-04",
+    "routeParityGate": "IEF-09",
+    "requirementIds": [
+      "IEF-P03",
+      "IEF-P04"
+    ],
+    "plannedRuntimeTestIds": [
+      "IEF-T-P05",
+      "IEF-T-P06",
+      "IEF-T-P07",
+      "IEF-T-P08"
+    ],
+    "contractValidation": "scripts/validate-contracts.py; scripts/check-angular-client.ps1"
   }
 }

@@ -119,16 +119,34 @@ class ResearchClient:
 class AgentResearchClient:
     """Send authenticated operations to the fixed private Research supervisor."""
 
-    def __init__(self, auth: relay.AgentRelayAuthentication, *, transport=None):
+    def __init__(self, auth: relay.AgentRelayAuthentication, *, transport=None, analyses=None):
         if transport is not None and type(transport) is not httpx.MockTransport:
             raise ValueError("exact MockTransport required")
         self._auth = auth
         self._transport = transport
+        self._analyses = analyses
 
     def __call__(self, operation, params, query, payload, *, actor, key, trace, scope):
         try:
+            portfolio = None
+            if operation.portfolio:
+                from services.control_api.portfolio_processing_source import (
+                    requires_projection,
+                    subject,
+                )
+
+                if self._analyses is None:
+                    raise AgentResearchError(503, "PROVIDER_UNAVAILABLE")
+                analysis = self._analyses.read(actor, params["analysisId"])
+                if analysis is None:
+                    raise AgentResearchError(404, "RESOURCE_NOT_FOUND")
+                portfolio = subject(
+                    analysis,
+                    include_projection=requires_projection(operation.operation_id, payload),
+                )
             body = relay.request_body(
                 operation, params, query, payload, actor=actor, key=key, trace=trace, scope=scope,
+                portfolio=portfolio,
             )
             deadline = monotonic() + 8
             with httpx.Client(
@@ -162,6 +180,8 @@ class AgentResearchClient:
             if not relay.matches_signature(expected_signature, signatures[0]):
                 raise ValueError("invalid Research relay response signature")
             return relay.parse_reply(operation, trace, reply)
+        except AgentResearchError:
+            raise
         except Exception:
             pass
         raise AgentResearchError(503, "PROVIDER_UNAVAILABLE")

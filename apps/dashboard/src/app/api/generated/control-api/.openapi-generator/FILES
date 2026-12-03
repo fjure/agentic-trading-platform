@@ -354,6 +354,8 @@ model/portfolioProcessingFindingV1FindingReference.ts
 model/portfolioProcessingPreviewRequestV1.ts
 model/portfolioProcessingPreviewV1.ts
 model/portfolioProcessingProjectionV1.ts
+model/portfolioProcessingResultV1.ts
+model/portfolioProcessingResultV1ExplanationsInner.ts
 model/portfolioProcessingRevokeV1.ts
 model/portfolioProcessingSendV1.ts
 model/portfolioProcessingStatusV1.ts

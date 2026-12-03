@@ -123,6 +123,7 @@ def create_agent_research_service(
     resolve_expert=None,
     offline_profile: OfflineDialogueProfile | None = None,
     provider_profile: ProviderDialogueProfile | None = None,
+    portfolio_profile: ProviderDialogueProfile | OfflineDialogueProfile | None = None,
     admission_auth=None,
     credential_authority=None,
     smoke=None,
@@ -165,12 +166,36 @@ def create_agent_research_service(
     )
     attempts = ModelAttemptStore(engine)
     model_step = None
+    from services.control_api.portfolio_processing import PortfolioProcessingProjection
     from services.llm_gateway.discovery import ProviderDiscoveryDispatch
+
+    from .portfolio_explanation import PortfolioExplanationStep
+
+    portfolio_processing = PortfolioProcessingProjection(engine, processing.processing)
+    portfolio_step = None
+    if portfolio_profile is not None:
+        portfolio_step = PortfolioExplanationStep(
+            engine, runs, attempts, portfolio_processing, portfolio_profile,
+        )
+        portfolio_processing.enqueue = portfolio_step.enqueue
+        portfolio_processing.resolve_authority = portfolio_step.authority
+        portfolio_processing.notify_cancel = portfolio_step.cancel
+        capability = portfolio_profile.capability
+        portfolio_processing.preview_profile = {
+            "profileId": capability.profile_id,
+            "profileGeneration": capability.profile_generation,
+            "provider": capability.provider.value,
+            "modelId": capability.model,
+            "modelGeneration": capability.model_generation,
+        }
+    portfolio_production = isinstance(portfolio_profile, ProviderDialogueProfile)
 
     gateway = getattr(discovery, "gateway", None)
     discovery_port = gateway if isinstance(gateway, ProviderDiscoveryDispatch) else None
-    if ((provider_profile is None and discovery_port is None and smoke is None)
-            != (admission_auth is None)) or (
+    if (
+        (provider_profile is None and discovery_port is None and smoke is None
+         and not portfolio_production) != (admission_auth is None)
+    ) or (
         provider_profile is not None and offline_profile is not None
     ):
         raise ValueError("incomplete provider supervisor composition")
@@ -207,7 +232,10 @@ def create_agent_research_service(
         discovery=discovery,
         enqueue_interpretation=None if model_step is None else model_step.enqueue,
     )
+    control.portfolio_processing = portfolio_processing
     handlers = dict(steps or {})
+    if portfolio_step is not None:
+        handlers[RunKind.PORTFOLIO_EXPLANATION] = portfolio_step.run
     local_step = handlers.get(RunKind.DIALOGUE, lambda *_: StepResult(RunState.WAITING_FOR_INPUT))
     if model_step is not None:
         local_step = model_step.run
@@ -284,9 +312,14 @@ def create_agent_research_service(
 
     app = create_agent_research_relay(auth, control, lifespan=lifespan)
     if admission_auth is not None:
+        from services.llm_gateway.portfolio_explanation import PURPOSE
         from services.llm_gateway.supervisor_rpc import register_admission
 
         def consume(request):
+            if request.purpose == PURPOSE:
+                if portfolio_production and portfolio_step is not None:
+                    return portfolio_step.admission.consume(request)
+                return None
             if request.purpose == "PROBE":
                 return smoke.consume(request) if smoke is not None else None
             if request.purpose == "DISCOVERY":
@@ -306,6 +339,7 @@ def create_agent_research_service(
     app.state.research_evaluation = {
         "companion": companion, "ideas": ideas, "runs": runs,
         "processing": processing, "model_step": model_step,
+        "portfolio_processing": portfolio_processing, "portfolio_step": portfolio_step,
     }
     return app
 
@@ -483,9 +517,14 @@ def main():
     import httpx
     import uvicorn
 
+    from services.llm_gateway.portfolio_explanation import ENVELOPE
     from services.llm_gateway.provider_installation import DISPATCH_KEY_PATH, load_installation
 
-    from .provider_profiles import load_dialogue_profile, load_discovery_profile
+    from .provider_profiles import (
+        load_dialogue_profile,
+        load_discovery_profile,
+        load_portfolio_profile,
+    )
 
     relay_key, command_key = load_relay_key(), load_relay_key(COMMAND_KEY_PATH)
     engine = _database_engine()
@@ -542,7 +581,7 @@ def main():
             base_url="http://research-llm-gateway:8080", timeout=20,
             trust_env=False, follow_redirects=False,
         ) as provider_client:
-            profile, admission_auth, discovery, smoke = None, None, None, None
+            profile = portfolio_profile = admission_auth = discovery = smoke = None
             if installation is not None:
                 if credential_authority is None:
                     raise ValueError("PROVIDER_AUTHORITY_UNAVAILABLE")
@@ -557,6 +596,11 @@ def main():
                     smoke, _ = configured_smoke(
                         engine, credential_authority[0], installation,
                         GatewayDispatchClient(provider_client, admission_auth),
+                    )
+                elif installation.capability.envelope_version == ENVELOPE:
+                    portfolio_profile, admission_auth = load_portfolio_profile(
+                        engine, credential_authority[0], installation,
+                        dispatch_key, provider_client,
                     )
                 elif installation.discovery is None:
                     profile, admission_auth = load_dialogue_profile(
@@ -583,7 +627,8 @@ def main():
             app = create_agent_research_service(
                 engine, relay_key=relay_key, command_key=command_key,
                 credential_authority=credential_authority,
-                provider_profile=profile, admission_auth=admission_auth,
+                provider_profile=profile, portfolio_profile=portfolio_profile,
+                admission_auth=admission_auth,
                 discovery=discovery, smoke=smoke, extra=provider_controls,
             )
             uvicorn.run(

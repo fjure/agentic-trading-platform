@@ -84,14 +84,12 @@ def _query(request: Request):
     return context, demo_id, int(raw_limit), cursor
 
 
-def register_portfolio_route(app, *, fake_reader, demo, paper):
+def portfolio_source_reader(*, fake_reader, demo, paper):
     from services.control_api.investment_portfolio_local import (
         read_demo_portfolio,
         read_fake_portfolio,
     )
     from services.control_api.investment_portfolio_paper import read_paper_portfolio
-
-    pages = PortfolioPages()
 
     def read(context, demo_id, actor, trace):
         if context == "DEMO" and demo is not None:
@@ -106,6 +104,12 @@ def register_portfolio_route(app, *, fake_reader, demo, paper):
             "exposure": None, "positions": None, "blockers": ["CAPABILITY_UNAVAILABLE"],
             "reconciliation": "UNKNOWN" if context == "ALPACA_PAPER" else "NOT_APPLICABLE",
         }
+
+    return read
+
+
+def register_portfolio_route(app, *, read):
+    pages = PortfolioPages()
 
     @app.get(PORTFOLIO_PATH, operation_id="getInvestmentPortfolio")
     async def read_portfolio(request: Request):

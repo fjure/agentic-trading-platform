@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from services.control_api import agent_research_routes as routes
+from services.control_api.portfolio_processing_source import requires_projection
 
 RELAY_PATH = "/private/v1/research/control"
 RELAY_URL = "http://research-supervisor:8013" + RELAY_PATH
@@ -25,6 +26,8 @@ _FIELDS = {
 }
 _ALLOWED_OPERATIONS = frozenset({
     "createAgentProcessingPreview", "getAgentProcessingStatus", "decideAgentProcessing",
+    "createPortfolioProcessingPreview", "decidePortfolioProcessing",
+    "getPortfolioProcessingStatus", "getPortfolioProcessingResult",
     "listAgentIdeas", "createAgentIdea", "getAgentIdea", "reviseAgentIdea",
     "createAgentDialogue", "getAgentDialogue", "createAgentDialogueTurn", "decideAgentHypothesis",
     "getAgentRegistry", "listResearchAgentRuns", "getAgentRun", "listAgentRunEvents",
@@ -95,9 +98,12 @@ def _decode(body: bytes, limit: int) -> dict:
 
 
 def _request_arguments(value: dict):
-    if set(value) != _FIELDS or value["operation"] not in _ALLOWED_OPERATIONS:
+    if value["operation"] not in _ALLOWED_OPERATIONS:
         raise ValueError("invalid Research relay operation")
     operation = next(op for op in routes.OPERATIONS if op.operation_id == value["operation"])
+    fields = _FIELDS | {"portfolio"} if operation.portfolio else _FIELDS
+    if set(value) != fields:
+        raise ValueError("invalid Research relay envelope")
     actor, key, trace, scope = (value[field] for field in ("actor", "key", "trace", "scope"))
     if (
         actor != "local-operator"
@@ -126,15 +132,30 @@ def _request_arguments(value: dict):
             and payload["action"] == "APPROVE_AND_START"):
         raise ValueError("Quant admission belongs to the private operator authority")
     authority = {"actor": actor, "key": key, "trace": trace, "scope": scope}
+    if operation.portfolio:
+        portfolio = value["portfolio"]
+        projected = requires_projection(operation.operation_id, payload)
+        expected = {"version", "projection"} if projected else {"version"}
+        if (
+            not isinstance(portfolio, dict) or set(portfolio) != expected
+            or type(portfolio["version"]) is not int or portfolio["version"] != 1
+            or (projected and not routes.valid_portfolio_projection(portfolio["projection"]))
+        ):
+            raise ValueError("invalid Research relay portfolio subject")
+        authority["portfolio"] = portfolio
     return operation, params, query, payload, authority
 
 
-def request_body(operation, params, query, payload, *, actor, key, trace, scope) -> bytes:
+def request_body(
+    operation, params, query, payload, *, actor, key, trace, scope, portfolio=None,
+) -> bytes:
     value = {
         "operation": operation.operation_id, "params": params, "query": query, "payload": payload,
         "actor": actor, "key": key, "trace": trace, "scope": scope,
         "iat": int(time()), "nonce": uuid4().hex,
     }
+    if portfolio is not None:
+        value["portfolio"] = portfolio
     validated, *_ = _request_arguments(value)
     if validated != operation:
         raise ValueError("invalid Research relay operation metadata")

@@ -31,6 +31,7 @@ class RunKind(StrEnum):
     SCHEDULED = "SCHEDULED"
     REEVALUATION = "REEVALUATION"
     PROVIDER_PROBE = "PROVIDER_PROBE"
+    PORTFOLIO_EXPLANATION = "PORTFOLIO_EXPLANATION"
 
 
 class RunConflict(ValueError):
@@ -137,10 +138,14 @@ class RunStore:
         if require_agent(agent.agent_id, agent.version, agent.policy_version) != agent:
             raise AgentPolicyDenied(AgentPolicyDenied.code)
         binding = _agent_binding(agent)
+        state = (
+            RunState.WAITING_FOR_PROCESSING_DECISION
+            if kind is RunKind.PORTFOLIO_EXPLANATION else RunState.QUEUED
+        )
         params = {
             "id": uuid4(), "actor": actor, "key": _digest(key), "kind": kind.value,
             "hash": _digest(json.dumps([kind.value, input_ref, binding], separators=(",", ":"))),
-            "ref": input_ref, "trace": trace_id, "agent": binding,
+            "ref": input_ref, "trace": trace_id, "agent": binding, "state": state.value,
             "deadline": agent.limits.max_wall_seconds, "steps": agent.limits.max_steps,
             "tools": agent.limits.max_tool_calls,
             "active_ms": agent.limits.max_active_seconds * 1000,
@@ -152,7 +157,7 @@ class RunStore:
                     tool_limit, active_limit_ms
                 ) VALUES (
                     :id, :actor, :key, :hash, :kind, :ref, :trace, CAST(:agent AS jsonb),
-                    'QUEUED', statement_timestamp(), statement_timestamp(),
+                    :state, statement_timestamp(), statement_timestamp(),
                     statement_timestamp() + :deadline * interval '1 second', :steps, :tools,
                     :active_ms
                 ) ON CONFLICT (actor,kind,request_key_hash) DO NOTHING RETURNING run_id

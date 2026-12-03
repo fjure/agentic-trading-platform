@@ -2,7 +2,7 @@ import { expect, test, type Page } from '../../apps/dashboard/node_modules/@play
 
 const screens = [
   ['/prototype/onboarding', 'Willkommen'], ['/home', 'Mein Überblick'], ['/prototype/portfolio', 'Mein Portfolio'],
-  ['/portfolio/insights', 'Portfolio verstehen'], ['/strategies', 'Strategien entdecken'],
+  ['/prototype/portfolio/insights', 'Portfolio verstehen'], ['/strategies', 'Strategien entdecken'],
   ['/strategies/trend-long-flat?version=1', 'Strategie verstehen'], ['/tasks', 'AI-Aufgaben'],
   ['/tasks/local-analysis', 'Auftrag verstehen'], ['/paper/orders/new', 'Paperanforderung vorbereiten'], ['/activity', 'Aktivität'],
 ];

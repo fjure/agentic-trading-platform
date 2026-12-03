@@ -59,6 +59,12 @@ def test_investment_paper_read_adds_only_one_fixed_control_function():
     }
 
 
+def test_investment_analysis_heads_preserve_paper_acl():
+    paper = manifest("0061_investment_paper_read")
+    assert manifest("0062_investment_analyses") == paper
+    assert manifest("0063_portfolio_processing") == paper
+
+
 def test_retrospective_storage_adds_only_its_eight_control_read_and_request_grants():
     previous = manifest("0032_collection_control")
     current = manifest("0033_retrospective_storage")

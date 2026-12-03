@@ -1,6 +1,12 @@
 import type {
-  ModeState, RiskPolicy, SupervisorSnapshot, InvestmentPortfolioMetricsV1, InvestmentPositionViewV1,
+  ModeState, RiskPolicy, SupervisorSnapshot, InvestmentPortfolioMetricsV1, InvestmentPositionViewV1, InvestmentInsightV1, InvestmentInsightsViewV1, InvestmentPortfolioAnalysisV1,
 } from '../api/generated/control-api/model/models';
+import { AgentProcessingState } from '../api/generated/control-api/model/agentProcessingState';
+import { AgentProviderId } from '../api/generated/control-api/model/agentProviderId';
+import { PortfolioProcessingFindingV1 } from '../api/generated/control-api/model/portfolioProcessingFindingV1';
+import { PortfolioProcessingResultV1ExplanationsInner } from '../api/generated/control-api/model/portfolioProcessingResultV1ExplanationsInner';
+import type { PortfolioProcessingPreviewV1, PortfolioProcessingResultV1, PortfolioProcessingStatusV1 } from '../api/generated/control-api/model/models';
+import { InvestmentAllowedActionV1 } from '../api/generated/control-api/model/investmentAllowedActionV1';
 import { InvestmentContextV1 } from '../api/generated/control-api/model/investmentContextV1';
 import { InvestmentMetricValueV1 } from '../api/generated/control-api/model/investmentMetricValueV1';
 import { InvestmentPortfolioViewV1 } from '../api/generated/control-api/model/investmentPortfolioViewV1';
@@ -84,11 +90,17 @@ const snapshot = object({
 });
 
 const opaqueId = text(128, /^[A-Za-z0-9._:-]+$/);
-const investmentSources = array(object({
+const investmentSource = object({
   kind: enumeration(...Object.values(InvestmentSourceReferenceV1.KindEnum)),
   id: opaqueId,
   version: nullable(integer(1)),
-}), 100);
+});
+const investmentSources = array(investmentSource, 100);
+const investmentContext = object({
+  context: enumeration(...Object.values(InvestmentContextV1)),
+  namespace: enumeration('demo', 'fake', 'alpaca-paper'),
+  demoRunId: optional(opaqueId),
+});
 const investmentReasons = array(enumeration(...Object.values(InvestmentReasonCodeV1)), 32);
 const investmentMetric = object({
   value: nullable(decimal),
@@ -115,11 +127,7 @@ const investmentPosition = object({
 });
 const investmentPortfolio = object({
   schemaVersion: enumeration('1'),
-  contextReference: object({
-    context: enumeration(...Object.values(InvestmentContextV1)),
-    namespace: enumeration('demo', 'fake', 'alpaca-paper'),
-    demoRunId: optional(opaqueId),
-  }),
+  contextReference: investmentContext,
   observedAt: timestamp,
   snapshotId: opaqueId,
   snapshotVersion: integer(1),
@@ -164,12 +172,134 @@ export function projectInvestmentPortfolio(input: unknown): PortfolioView {
       position.marketValue, position.unrealizedPnl, position.weight,
     ]),
   ];
+  validInvestmentMetrics(metrics);
+  return portfolio;
+}
+
+const insight = object({
+  insightId: opaqueId, methodVersion: opaqueId,
+  title: text(160, /\S/), explanation: text(2000, /\S/),
+  availability: enumeration('AVAILABLE', 'UNAVAILABLE', 'STALE'),
+  reasonCodes: investmentReasons, periodStart: nullable(timestamp), periodEnd: nullable(timestamp),
+  metrics: array(investmentMetric, 20), inputReferences: investmentSources,
+  limitations: array(text(300, /\S/), 20),
+  allowedActions: array(object({
+    kind: enumeration(...Object.values(InvestmentAllowedActionV1.KindEnum)),
+    resource: investmentSource, reasonCodes: investmentReasons,
+  }), 10),
+});
+const insightsBinding = {
+  schemaVersion: enumeration('1'), contextReference: investmentContext,
+  snapshotId: opaqueId, snapshotVersion: integer(1), methodVersion: opaqueId,
+  insights: array(insight, 30),
+};
+const investmentInsights = object({ ...insightsBinding, observedAt: timestamp });
+const investmentAnalysis = object({
+  ...insightsBinding, analysisId: opaqueId, version: integer(1), createdAt: timestamp,
+  traceId, sourceReferences: investmentSources,
+  externalExplanationAvailability: enumeration('UNAVAILABLE', 'REQUIRES_DECISION', 'AVAILABLE'),
+  reasonCodes: investmentReasons,
+});
+
+type Insight = Omit<InvestmentInsightV1, 'metrics'> & { metrics: PortfolioMetric[] };
+export type InsightsView = Omit<InvestmentInsightsViewV1, 'insights'> & { insights: Insight[] };
+export type PortfolioAnalysis = Omit<InvestmentPortfolioAnalysisV1, 'insights'> & { insights: Insight[] };
+
+function validInvestmentMetrics(metrics: PortfolioMetric[]): void {
   if (metrics.some(metric =>
     (metric.value === null) !== (metric.availability === 'UNAVAILABLE') ||
     (metric.availability !== 'AVAILABLE' && !metric.reasonCodes.length) ||
     (metric.nativeAmount && (metric.value !== null || metric.unit !== 'USD'))
   )) throw new InvalidPublicDto();
-  return portfolio;
+}
+
+function checkInsights(insights: Insight[]): void {
+  if (new Set(insights.map(item => item.insightId)).size !== insights.length) throw new InvalidPublicDto();
+  validInvestmentMetrics(insights.flatMap(item => item.metrics));
+}
+
+export function projectInvestmentInsights(input: unknown): InsightsView {
+  const view = project(investmentInsights, input) as InsightsView;
+  checkInsights(view.insights);
+  return view;
+}
+
+export function projectPortfolioAnalysis(input: unknown): PortfolioAnalysis {
+  const analysis = project(investmentAnalysis, input) as PortfolioAnalysis;
+  checkInsights(analysis.insights);
+  return analysis;
+}
+
+const explanationPurpose = enumeration('PORTFOLIO_EXPLANATION_V1');
+const explanationBinding = {
+  purpose: explanationPurpose, analysisId: opaqueId, analysisVersion: integer(1),
+};
+const explanationContext = object({
+  ...explanationBinding, previewId: opaqueId,
+  purposeVersion: integer(1), projectorVersion: integer(1), schemaVersion: integer(1),
+  agentVersion: integer(1), toolPolicyVersion: integer(1), profileGeneration: integer(1),
+  credentialGeneration: integer(1), modelGeneration: integer(1), policyGeneration: integer(1),
+  pricePolicyVersion: integer(1), budgetPolicyVersion: integer(1),
+  projectionHash: text(64, /^[0-9a-f]{64}$/), projectionBinding: text(256, /^.+$/),
+  provider: enumeration(...Object.values(AgentProviderId)),
+  profileId: opaqueId, modelId: opaqueId, agentId: opaqueId,
+  toolAllowlist: array(enumeration('READ_APPROVED_PORTFOLIO_FINDINGS'), 1),
+  dataClasses: array(enumeration('MINIMIZED_PORTFOLIO_FINDINGS'), 1),
+  projection: object({
+    purpose: explanationPurpose, schemaVersion: enumeration('1'),
+    projectorVersion: opaqueId, methodVersion: opaqueId,
+    findings: array(object({
+      findingReference: object({ kind: enumeration('PORTFOLIO_ANALYSIS'), id: opaqueId, version: integer(1) }),
+      code: enumeration(...Object.values(PortfolioProcessingFindingV1.CodeEnum)),
+      availability: enumeration('AVAILABLE', 'STALE', 'UNAVAILABLE'),
+      unit: enumeration('USD', 'QUANTITY', 'RATIO', 'NONE'), value: nullable(decimal),
+    }), 30),
+  }),
+  observedAt: timestamp, validUntil: timestamp, costCurrency: enumeration('USD'),
+  costUpperBound: text(64, /^(0|[1-9][0-9]{0,19})(\.[0-9]{1,18})?$/),
+  costDecisionReference: opaqueId,
+});
+const explanationStatus = object({
+  ...explanationBinding, state: enumeration(...Object.values(AgentProcessingState)),
+  delivery: enumeration('NOT_SENT', 'MAY_HAVE_BEEN_SENT', 'SENT'),
+  costState: enumeration('NOT_INCURRED', 'KNOWN', 'UNKNOWN'),
+  receiptId: nullable(opaqueId), previewConsumed: boolean, revokedAt: nullable(timestamp),
+  runId: nullable(opaqueId), resultReference: nullable(investmentSource), reasonCodes: investmentReasons,
+  previewProfile: optional(object({
+    profileId: opaqueId, profileGeneration: integer(1),
+    provider: enumeration(...Object.values(AgentProviderId)),
+    modelId: opaqueId, modelGeneration: integer(1),
+  })),
+});
+
+const explanationResult = object({
+  schemaVersion: enumeration('1'), resultId: opaqueId, analysisId: opaqueId, analysisVersion: integer(1),
+  explanations: array(object({
+    findingId: opaqueId, template: enumeration(...Object.values(PortfolioProcessingResultV1ExplanationsInner.TemplateEnum)),
+  }), 30),
+});
+
+export function projectExplanationResult(input: unknown): PortfolioProcessingResultV1 {
+  const result = project(explanationResult, input) as PortfolioProcessingResultV1;
+  if (!result.explanations.length ||
+      new Set(result.explanations.map(item => item.findingId)).size !== result.explanations.length) {
+    throw new InvalidPublicDto();
+  }
+  return result;
+}
+
+export function projectExplanationPreview(input: unknown): PortfolioProcessingPreviewV1 {
+  const preview = project(explanationContext, input) as PortfolioProcessingPreviewV1;
+  if (!preview.projection.findings.length || !preview.toolAllowlist.length || !preview.dataClasses.length ||
+      preview.projection.findings.some(item => item.findingReference.version !== preview.analysisVersion ||
+        (item.value !== null && (item.unit === 'NONE' || item.availability === 'UNAVAILABLE')))) {
+    throw new InvalidPublicDto();
+  }
+  return preview;
+}
+
+export function projectExplanationStatus(input: unknown): PortfolioProcessingStatusV1 {
+  return project(explanationStatus, input) as PortfolioProcessingStatusV1;
 }
 
 const marketState = object({

@@ -97,7 +97,7 @@ def test_apf_contract_stage_matches_public_routes():
     }
     assert {operation_id for _, _, operation_id in ief_routes} == {
         "createPortfolioProcessingPreview", "getPortfolioProcessingStatus",
-        "decidePortfolioProcessing",
+        "decidePortfolioProcessing", "getPortfolioProcessingResult",
     }
     actual_routes = {
         (path, method, operation["operationId"])

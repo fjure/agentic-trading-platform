@@ -294,6 +294,8 @@ def _dormant_privilege_manifest(revisions):
         "0058_provider_smoke", "0059_provider_status_time",
         "0060_investment_preferences",
         "0061_investment_paper_read",
+        "0062_investment_analyses",
+        "0063_portfolio_processing",
     )
     quant_validation_revision = (
         revisions == [("0036_quant_validation_attempts",)] or apf_revision in apf_revisions
@@ -792,7 +794,7 @@ def _dormant_privilege_manifest(revisions):
                 "agent_research.record_quant_preparation(uuid,uuid,uuid)",
             )
         )
-    if apf_revision == "0061_investment_paper_read":
+    if apf_revision in apf_revisions[apf_revisions.index("0061_investment_paper_read"):]:
         expected.add((
             "function", "public.paper_investment_portfolio(text)",
             "atl_paper_control_api", "EXECUTE", False,

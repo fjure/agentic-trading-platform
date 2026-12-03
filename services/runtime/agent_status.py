@@ -67,6 +67,7 @@ def registry_items():
         }
         | ({"modelBinding": _camel(asdict(agent.model_binding))} if agent.model_binding else {})
         for agent in AGENTS.values()
+        if agent.role == "QUANT_RESEARCH"
     ]
 
 
@@ -183,7 +184,7 @@ class AgentReadModels:
                     (array_agg(status ORDER BY created_at DESC,attempt_id DESC))[1] AS outcome
                   FROM agent_research.model_attempts WHERE run_id=r.run_id
                 ) a
-                WHERE r.actor=:actor AND r.kind<>'PROVIDER_PROBE'
+                WHERE r.actor=:actor AND r.kind IN ('DIALOGUE','SCHEDULED','REEVALUATION')
                   AND (CAST(:id AS uuid) IS NULL OR r.run_id=CAST(:id AS uuid))
                   AND (CAST(:after AS uuid) IS NULL OR r.run_id>CAST(:after AS uuid))
                 ORDER BY r.run_id LIMIT :limit
@@ -203,6 +204,7 @@ class AgentReadModels:
                 WITH target AS (
                   SELECT run_id,trace_id FROM agent_research.runs
                   WHERE actor=:actor AND run_id=CAST(:run AS uuid)
+                    AND kind<>'PORTFOLIO_EXPLANATION'
                 ), events AS (
                   SELECT e.version,e.occurred_at,'state:' || e.version AS event_id,e.state,
                     NULL::text AS tool_id,NULL::integer AS tool_version,NULL::text AS result_ref

@@ -28,6 +28,8 @@ _KEY = re.compile(r"[A-Za-z0-9._:-]{16,128}")
 _COMMITMENT = re.compile(r"[a-f0-9]{64}")
 _CLASSES = {"OPERATOR_RESEARCH_EXCERPT", "CONFIRMED_RESEARCH_FIELDS"}
 _PURPOSE = "HYPOTHESIS_INTERPRETATION_V1"
+_PORTFOLIO = "PORTFOLIO_EXPLANATION_V1"
+_PORTFOLIO_CLASSES = ("MINIMIZED_PORTFOLIO_FINDINGS",)
 
 
 def _invalid() -> RunConflict:
@@ -56,6 +58,7 @@ class ProcessingBinding:
     tariff_revision: int | None = None
     provider_request_sha256: str | None = None
     budget_binding_sha256: str | None = None
+    purpose: str = _PURPOSE
 
     def __post_init__(self) -> None:
         identities = (
@@ -73,8 +76,14 @@ class ProcessingBinding:
             or self.provider not in {"OPENAI", "ANTHROPIC"}
             or not isinstance(self.data_classes, tuple)
             or len(set(self.data_classes)) != len(self.data_classes)
-            or not set(self.data_classes) <= _CLASSES
-            or "OPERATOR_RESEARCH_EXCERPT" not in self.data_classes
+            or self.purpose not in {_PURPOSE, _PORTFOLIO}
+            or (
+                self.purpose == _PURPOSE and (
+                    not set(self.data_classes) <= _CLASSES
+                    or "OPERATOR_RESEARCH_EXCERPT" not in self.data_classes
+                )
+            )
+            or (self.purpose == _PORTFOLIO and self.data_classes != _PORTFOLIO_CLASSES)
             or (self.evidence_revision is None) != (self.tariff_revision is None)
             or any(
                 value is not None and (type(value) is not int or value < 1)
@@ -91,10 +100,14 @@ class ProcessingBinding:
         ):
             raise _invalid()
 
+    @property
+    def run_kind(self) -> str:
+        return "DIALOGUE" if self.purpose == _PURPOSE else "PORTFOLIO_EXPLANATION"
+
     def record(self) -> dict:
         return {name: value for name, value in asdict(self).items() if value is not None} | {
             "run_id": str(self.run_id), "data_classes": list(self.data_classes),
-            "purpose": _PURPOSE,
+            "purpose": self.purpose,
         }
 
     def model_record(self) -> dict:
@@ -230,15 +243,15 @@ def _audit(connection: Connection, receipt_id: UUID) -> None:
     """), {"id": receipt_id})
 
 
-def _lock_claim(connection: Connection, claim: Claim) -> Row:
+def _lock_claim(connection: Connection, claim: Claim, binding: ProcessingBinding) -> Row:
     held = connection.execute(text("""
         SELECT agent_binding,least(deadline_at,lease_until) AS dispatch_deadline
         FROM agent_research.runs
         WHERE run_id=:run_id AND owner=:owner AND fence=:fence AND version=:version
-          AND kind='DIALOGUE' AND state='RUNNING' AND lease_until>clock_timestamp()
+          AND kind=:kind AND state='RUNNING' AND lease_until>clock_timestamp()
           AND deadline_at>clock_timestamp() FOR UPDATE
     """), {"run_id": claim.run_id, "owner": claim.owner, "fence": claim.fence,
-            "version": claim.version}).one_or_none()
+            "version": claim.version, "kind": binding.run_kind}).one_or_none()
     if held is None:
         raise RunConflict("LEASE_LOST")
     return held
@@ -278,12 +291,13 @@ class ProcessingStore:
             "preview_id": preview_id, "commitment": commitment,
             "key_hash": sha256(key.encode()).hexdigest(), "binding": json.dumps(binding.record()),
             "request_hash": sha256(request.encode()).hexdigest(),
+            "kind": binding.run_kind,
         }
         with nullcontext(scope) if scope is not None else self.engine.begin() as connection:
             run = connection.execute(text("""
                 SELECT state, deadline_at>clock_timestamp() AS live
                 FROM agent_research.runs WHERE run_id=:run_id AND actor=:actor
-                  AND kind='DIALOGUE' FOR UPDATE
+                  AND kind=:kind FOR UPDATE
             """), params).one_or_none()
             if run is None:
                 raise _invalid()
@@ -374,7 +388,7 @@ class ProcessingStore:
     ) -> AuthorizedProjection:
         """Consume consent and authorize the reserved model attempt in one transaction."""
         with self.engine.begin() as connection:
-            held = _lock_claim(connection, claim)
+            held = _lock_claim(connection, claim, binding)
             grant = connection.execute(text("""
                 SELECT *,expires_at>clock_timestamp() AS live
                 FROM agent_research.processing_grants WHERE receipt_id=:id AND run_id=:run_id
@@ -431,18 +445,22 @@ class ProcessingStore:
         if not _ID.fullmatch(result_ref):
             raise _invalid()
         with self.engine.begin() as connection:
-            _lock_claim(connection, claim)
+            _lock_claim(connection, claim, binding)
             params = {"id": receipt_id, "run_id": claim.run_id, "attempt": attempt_id,
                       "fence": claim.fence, "result": result_ref}
             grant = connection.execute(text("""
-                SELECT * FROM agent_research.processing_grants
+                SELECT *, expires_at>clock_timestamp() AS live
+                FROM agent_research.processing_grants
                 WHERE receipt_id=:id AND run_id=:run_id AND attempt_id=:attempt
                   AND dispatch_fence=:fence
                 FOR UPDATE
             """), params).one_or_none()
             if grant is not None and grant.state == "REVOKED":
                 raise RunConflict("PROCESSING_GRANT_REVOKED")
-            if grant is None or grant.state != "DISPATCHED" or grant.binding != binding.record():
+            if (
+                grant is None or grant.state != "DISPATCHED" or grant.binding != binding.record()
+                or (binding.purpose == _PORTFOLIO and not grant.live)
+            ):
                 raise _invalid()
             check_policy(ReadOnlyScopedConnection(connection), binding)
             attempt = ModelAttemptStore.settle_in_transaction(
@@ -460,6 +478,6 @@ class ProcessingStore:
                 WHERE receipt_id=:id RETURNING *
             """), params).one()
             persist_result(ScopedConnection(connection))
-            _lock_claim(connection, claim)
+            _lock_claim(connection, claim, binding)
             _audit(connection, receipt_id)
             return _receipt(changed)

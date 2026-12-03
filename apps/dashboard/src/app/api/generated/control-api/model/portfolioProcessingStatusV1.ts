@@ -10,9 +10,14 @@
 import { AgentProcessingState } from './agentProcessingState';
 import { InvestmentSourceReferenceV1 } from './investmentSourceReferenceV1';
 import { InvestmentReasonCodeV1 } from './investmentReasonCodeV1';
+import { AgentModelBindingV1 } from './agentModelBindingV1';
 
 
 export interface PortfolioProcessingStatusV1 { 
+    /**
+     * The configured portfolio explanation profile eligible for a preview check.
+     */
+    previewProfile?: AgentModelBindingV1;
     purpose: PortfolioProcessingStatusV1.PurposeEnum;
     analysisId: string;
     analysisVersion: number;

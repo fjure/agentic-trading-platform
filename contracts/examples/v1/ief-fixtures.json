@@ -36,5 +36,6 @@
   "ief-portfolioProcessingDeclineV1.valid.json": "PortfolioProcessingDeclineV1",
   "ief-portfolioProcessingRevokeV1.valid.json": "PortfolioProcessingRevokeV1",
   "ief-portfolioProcessingStatusV1.valid.json": "PortfolioProcessingStatusV1",
+  "ief-portfolioProcessingResultV1.valid.json": "PortfolioProcessingResultV1",
   "ief-paperLimitPreviewTermsV1.valid.json": "PaperLimitPreviewTermsV1"
 }

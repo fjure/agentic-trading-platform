@@ -200,6 +200,8 @@ def create_app(
     demo=None,
     preferences=None,
     fake_portfolio=None,
+    investment_analyses=None,
+    portfolio_explanation=False,
     setup=None,
     trading_profile=None,
     paper=None,
@@ -213,14 +215,22 @@ def create_app(
     agent_quant_approval=None,
 ) -> FastAPI:
     from services.control_api.agent_research_routes import (
+        OPERATIONS,
         AgentResearchError,
         agent_research_path,
         agent_research_problem,
+        portfolio_research_path,
         register_agent_research_routes,
+    )
+    from services.control_api.investment_analysis_routes import (
+        analysis_path,
+        analysis_problem,
+        register_analysis_routes,
     )
     from services.control_api.investment_portfolio_routes import (
         PORTFOLIO_PATH,
         portfolio_problem,
+        portfolio_source_reader,
         register_portfolio_route,
     )
     from services.control_api.investment_preferences_routes import (
@@ -242,6 +252,12 @@ def create_app(
     research_scope_key = secrets.token_bytes(32)
 
     def public_problem(request, status, code):
+        if analysis_path(request.url.path):
+            origins = request.headers.getlist("origin")
+            allowed = ([], [auth.origin]) if request.method in {"GET", "HEAD"} else ([auth.origin],)
+            if status == 400 and origins not in allowed:
+                status = 403
+            return analysis_problem(status, code, request.state.trace_id)
         if request.url.path == PORTFOLIO_PATH:
             origins = request.headers.getlist("origin")
             if status == 400 and origins not in ([], [auth.origin]):
@@ -262,7 +278,10 @@ def create_app(
                 status = 403
             code = {400: "INVALID_REQUEST", 401: "UNAUTHORIZED", 403: "FORBIDDEN",
                     503: "UNAVAILABLE"}.get(status, code)
-            return agent_research_problem(status, code, request.state.trace_id)
+            operation = next(op for op in OPERATIONS if op.portfolio) if portfolio_research_path(
+                request.url.path
+            ) else None
+            return agent_research_problem(status, code, request.state.trace_id, operation)
         if quant_lab_path(request.url.path):
             if status == 400 and request.headers.getlist("origin") not in ([], [auth.origin]):
                 status = 403
@@ -398,7 +417,12 @@ def create_app(
             raise AuthDenied(400, "INVALID_REQUEST")
         return value
 
-    register_portfolio_route(app, fake_reader=fake_portfolio, demo=demo, paper=paper)
+    portfolio_source = portfolio_source_reader(fake_reader=fake_portfolio, demo=demo, paper=paper)
+    register_portfolio_route(app, read=portfolio_source)
+    register_analysis_routes(
+        app, store=investment_analyses, read_source=portfolio_source,
+        body_reader=_body, key_reader=key, explanation=portfolio_explanation,
+    )
     register_preferences_routes(
         app, preferences=preferences, demo=demo, body_reader=_body, key_reader=key,
     )

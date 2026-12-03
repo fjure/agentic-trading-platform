@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "1",
+  "resultId": "synthetic-portfolio-explanation",
+  "analysisId": "synthetic-analysis",
+  "analysisVersion": 1,
+  "explanations": [
+    {
+      "findingId": "synthetic-finding-quality",
+      "template": "QUALITY_EVIDENCE"
+    }
+  ]
+}
