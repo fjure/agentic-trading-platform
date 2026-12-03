@@ -19,6 +19,7 @@ from packages.agent_research.provider_authority import (
 from packages.agent_research.registry import (
     AgentVersion,
     ModelBinding,
+    register_portfolio_agent,
     register_provider_agent,
     require_agent,
 )
@@ -26,6 +27,15 @@ from packages.agent_research.runs import RunConflict
 from services.llm_gateway.app import GatewayDispatchClient
 from services.llm_gateway.content_policy import safe_result_content, valid_projection
 from services.llm_gateway.discovery import ProviderDiscoveryDispatch
+from services.llm_gateway.portfolio_explanation import (
+    DATA_CLASSES,
+    ENVELOPE,
+    INSTRUCTIONS,
+    SCHEMA_JSON,
+)
+from services.llm_gateway.portfolio_explanation import (
+    valid_projection as valid_portfolio_projection,
+)
 from services.llm_gateway.provider_http import (
     Capability,
     production_input_bound,
@@ -266,3 +276,73 @@ def bind_dialogue_profile(
         gateway, cancel, binding.evidence_revision, binding.tariff_revision,
         data_classes=binding.data_classes,
     )
+
+
+def load_portfolio_profile(engine, store, installation: ProviderInstallation, key, client):
+    """Bind the portfolio purpose to dedicated reviewed evidence and prices."""
+    binding, capability = installation.binding, installation.capability
+    if (
+        installation.discovery is not None or installation.probe_output_tokens is not None
+        or binding.envelope_version != ENVELOPE or binding.data_classes != DATA_CLASSES
+        or (
+            capability.provider.value, capability.profile_id, capability.profile_generation,
+            capability.model, capability.model_generation, capability.credential_generation,
+            capability.envelope_version, capability.max_output_tokens, capability.timeout_seconds,
+        ) != (
+            binding.provider, binding.profile_id, binding.profile_generation,
+            binding.model_id, binding.model_generation, binding.credential_generation,
+            binding.envelope_version, binding.max_output_tokens, binding.timeout_seconds,
+        )
+        or capability.instructions != INSTRUCTIONS or capability.schema_json != SCHEMA_JSON
+        or binding.prompt_sha256 != sha256(INSTRUCTIONS.encode()).hexdigest()
+        or binding.schema_sha256 != sha256(SCHEMA_JSON.encode()).hexdigest()
+    ):
+        raise RunConflict("PROVIDER_AUTHORITY_UNAVAILABLE")
+    purpose = ProviderPurpose.PORTFOLIO_EXPLANATION
+    with engine.begin() as scope:
+        authority = store.load_active(binding.provider, binding.profile_id, purpose, scope=scope)
+        if authority.binding != binding:
+            raise RunConflict("PROVIDER_AUTHORITY_UNAVAILABLE")
+        prices = current_tariff(scope, binding)
+        if prices is None:
+            raise RunConflict("PROVIDER_AUTHORITY_UNAVAILABLE")
+    agent = register_portfolio_agent(ModelBinding(
+        binding.provider, binding.profile_id, binding.profile_generation,
+        binding.model_id, binding.model_generation,
+    ))
+    tokens = Tokens(binding.max_input_tokens, binding.max_output_tokens)
+    window = tokens.input + tokens.output
+    if (
+        tokens.input > agent.limits.max_input_tokens
+        or tokens.output > agent.limits.max_output_tokens
+        or reserve_model(prices, tokens, window).bound.cost > min(
+            binding.max_cost, agent.limits.max_cost,
+        )
+    ):
+        raise RunConflict("BUDGET_EXHAUSTED")
+
+    def current(scope, processing):
+        if (
+            processing.policy_generation != authority.epoch
+            or processing.tariff_revision != binding.tariff_revision
+            or processing.evidence_revision != binding.evidence_revision
+        ):
+            return False
+        store.require(binding, authority.epoch, purpose, scope=scope)
+        return current_tariff(scope, binding) == prices
+
+    def permits(projection):
+        if not valid_portfolio_projection(projection, DATA_CLASSES):
+            return False
+        wire = provider_request_bytes(capability, projection)
+        return (
+            len(wire) <= binding.max_request_bytes
+            and production_input_bound(wire) <= tokens.input
+        )
+
+    auth = AdmissionAuthentication(key)
+    return ProviderDialogueProfile(
+        agent, capability, authority.epoch, current, permits, prices, tokens, window,
+        GatewayDispatchClient(client, auth), CancellationClient(client, auth).cancel,
+        binding.evidence_revision, binding.tariff_revision, data_classes=DATA_CLASSES,
+    ), auth

@@ -449,7 +449,7 @@ class ModelAttemptStore:
                   AND status IN ('DISPATCH_AUTHORIZED','OUTCOME_UNKNOWN'))
         """), {"run": claim.run_id, "id": attempt_id}).scalar_one():
             raise RunConflict("PROVIDER_OUTCOME_UNKNOWN")
-        if run["kind"] == "DIALOGUE" and not dialogue_authorized:
+        if run["kind"] in {"DIALOGUE", "PORTFOLIO_EXPLANATION"} and not dialogue_authorized:
             raise RunConflict("PROCESSING_GRANT_REQUIRED")
         row = _lock_attempt(connection, claim, attempt_id)
         if row["status"] != "RESERVED" or row["request_hash"] != request_hash:
@@ -607,7 +607,8 @@ class ModelAttemptStore:
         if outcome is ModelOutcome.COMPLETED:
             _require_current_agent(run["agent_binding"])
         if (
-            run["kind"] == "DIALOGUE" and outcome is ModelOutcome.COMPLETED
+            run["kind"] in {"DIALOGUE", "PORTFOLIO_EXPLANATION"}
+            and outcome is ModelOutcome.COMPLETED
             and not dialogue_authorized
         ):
             raise RunConflict("PROCESSING_GRANT_REQUIRED")

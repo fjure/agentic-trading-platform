@@ -8409,6 +8409,85 @@ paths:
           - FINDINGS
           - REVISION_REFERENCES
           default: FINDINGS
+  /api/v1/research/agent/portfolio-analyses/{analysisId}/processing-results/{resultId}:
+    get:
+      tags:
+      - Agent research
+      operationId: getPortfolioProcessingResult
+      summary: getPortfolioProcessingResult
+      description: Purpose-bound portfolio explanation over the authenticated Research
+        supervisor. Provider dispatch requires an explicit data and cost decision and
+        current evidence.
+      x-ief-requirements:
+      - IEF-P04
+      - IEF-A01
+      parameters:
+      - name: analysisId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/AgentOpaqueId'
+      - name: resultId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/AgentOpaqueId'
+      responses:
+        '200':
+          description: Revision-bound portfolio processing read or decision
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortfolioProcessingResultV1'
+        '401':
+          description: Request rejected without external processing.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+        '403':
+          description: Request rejected without external processing.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+        '404':
+          description: Request rejected without external processing.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+        '409':
+          description: Request rejected without external processing.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+        '422':
+          description: Request rejected without external processing.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+        '429':
+          description: Request rejected without external processing.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+        '503':
+          description: Request rejected without external processing.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
   /api/v1/research/agent/dialogues/{id}/turns/{turnId}/processing-previews:
     post:
       tags:
@@ -32266,6 +32345,9 @@ components:
       - resultReference
       - reasonCodes
       properties:
+        previewProfile:
+          description: The configured portfolio explanation profile eligible for a preview check.
+          $ref: '#/components/schemas/AgentModelBindingV1'
         purpose:
           type: string
           enum:
@@ -32311,6 +32393,51 @@ components:
           maxItems: 32
           items:
             $ref: '#/components/schemas/InvestmentReasonCodeV1'
+    PortfolioProcessingResultV1:
+      type: object
+      additionalProperties: false
+      required:
+      - schemaVersion
+      - resultId
+      - analysisId
+      - analysisVersion
+      - explanations
+      properties:
+        schemaVersion:
+          type: string
+          enum:
+          - '1'
+        resultId:
+          $ref: '#/components/schemas/AgentOpaqueId'
+        analysisId:
+          $ref: '#/components/schemas/AgentOpaqueId'
+        analysisVersion:
+          $ref: '#/components/schemas/AgentRevision'
+        explanations:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - findingId
+            - template
+            properties:
+              findingId:
+                $ref: '#/components/schemas/AgentOpaqueId'
+              template:
+                type: string
+                enum:
+                - CASH_EVIDENCE
+                - EXPOSURE_EVIDENCE
+                - CONCENTRATION_EVIDENCE
+                - VALUATION_EVIDENCE
+                - MISSING_VALUATION
+                - MISSING_HISTORY
+                - OLDER_EVIDENCE
+                - RECONCILIATION_GAP
+                - QUALITY_EVIDENCE
     InvestmentProcessingPreviewV1:
       oneOf:
       - $ref: '#/components/schemas/ProcessingPreviewV1'

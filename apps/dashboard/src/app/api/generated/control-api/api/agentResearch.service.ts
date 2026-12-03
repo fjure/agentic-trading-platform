@@ -95,6 +95,8 @@ import { PortfolioProcessingPreviewRequestV1 } from '../model/portfolioProcessin
 // @ts-ignore
 import { PortfolioProcessingPreviewV1 } from '../model/portfolioProcessingPreviewV1';
 // @ts-ignore
+import { PortfolioProcessingResultV1 } from '../model/portfolioProcessingResultV1';
+// @ts-ignore
 import { PortfolioProcessingStatusV1 } from '../model/portfolioProcessingStatusV1';
 // @ts-ignore
 import { ProcessingDecisionV1 } from '../model/processingDecisionV1';
@@ -1548,6 +1550,70 @@ export class AgentResearchService extends BaseService implements AgentResearchSe
         let localVarPath = `/api/v1/research/agent/schedule`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<AgentScheduleV1>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * getPortfolioProcessingResult
+     * Purpose-bound portfolio explanation over the authenticated Research supervisor. Provider dispatch requires an explicit data and cost decision and current evidence.
+     * @endpoint get /api/v1/research/agent/portfolio-analyses/{analysisId}/processing-results/{resultId}
+     * @param analysisId 
+     * @param resultId 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public getPortfolioProcessingResult(analysisId: string, resultId: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<PortfolioProcessingResultV1>;
+    public getPortfolioProcessingResult(analysisId: string, resultId: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PortfolioProcessingResultV1>>;
+    public getPortfolioProcessingResult(analysisId: string, resultId: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PortfolioProcessingResultV1>>;
+    public getPortfolioProcessingResult(analysisId: string, resultId: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (analysisId === null || analysisId === undefined) {
+            throw new Error('Required parameter analysisId was null or undefined when calling getPortfolioProcessingResult.');
+        }
+        if (resultId === null || resultId === undefined) {
+            throw new Error('Required parameter resultId was null or undefined when calling getPortfolioProcessingResult.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (LocalSession) required
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/research/agent/portfolio-analyses/${this.configuration.encodeParam({name: "analysisId", value: analysisId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/processing-results/${this.configuration.encodeParam({name: "resultId", value: resultId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<PortfolioProcessingResultV1>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,

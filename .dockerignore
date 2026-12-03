@@ -9,6 +9,7 @@ openspec
 contracts/*
 !contracts/schemas
 contracts/schemas/*
+!contracts/schemas/investment-experience-v1.schema.json
 !contracts/schemas/v1
 contracts/schemas/v1/*
 !contracts/schemas/v1/backtesting.schema.json

@@ -1,0 +1,18 @@
+:host { display: block; }
+p { margin-block: .5rem; }
+h3, h4 { margin-block: .5rem; }
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .65rem 1.2rem;
+}
+dt { font-size: .875rem; color: var(--atl-secondary); }
+dd { margin: .15rem 0 0; }
+button { min-height: 44px; }
+.preview {
+  border: 1px solid var(--atl-border);
+  border-radius: .5rem;
+  margin-block-start: .75rem;
+  padding: .75rem;
+}
+.confirmations { display: grid; gap: .5rem; margin-block: .5rem; }

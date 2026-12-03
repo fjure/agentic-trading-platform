@@ -4,6 +4,7 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from decimal import Decimal
 from hashlib import sha256
 from hmac import compare_digest
 from threading import Lock
@@ -34,6 +35,8 @@ class ProcessingAuthority:
     deadline: datetime
     permits: Callable[[bytes], bool]
     wire: Callable[[bytes], bytes] | None = None
+    cost_upper_bound: Decimal | None = None
+    budget_policy_version: int | None = None
 
 
 def _canonical(value: object) -> bytes:

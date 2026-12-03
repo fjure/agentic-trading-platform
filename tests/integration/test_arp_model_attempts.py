@@ -68,7 +68,7 @@ def guest():
         with owner.begin() as connection:
             config = Config("alembic.ini")
             config.attributes["connection"] = connection
-            command.upgrade(config, "0057_model_budget_periods")
+            command.upgrade(config, "head")
             connection.execute(text("""
                 INSERT INTO agent_research.model_budget_policies
                     (scope,version,currency,max_cost,max_input_tokens,max_output_tokens,max_calls,

@@ -290,6 +290,7 @@ def run_api(config, ledger, telemetry=None):
     from services.control_api.collection_client import CollectionClient
     from services.control_api.demo_client import DemoClient
     from services.control_api.events import EventFeed
+    from services.control_api.investment_analysis_store import InvestmentAnalysisStore
     from services.control_api.investment_preferences_store import InvestmentPreferencesStore
     from services.control_api.paper_client import PaperClient
     from services.control_api.readiness_client import ReadinessClient
@@ -322,8 +323,11 @@ def run_api(config, ledger, telemetry=None):
         }
 
     backtesting = BacktestClient()
+    analyses = InvestmentAnalysisStore(ledger)
     try:
-        agent_research = AgentResearchClient(AgentRelayAuthentication(load_relay_key()))
+        agent_research = AgentResearchClient(
+            AgentRelayAuthentication(load_relay_key()), analyses=analyses,
+        )
     except ValueError:
         agent_research = None
     try:
@@ -340,6 +344,8 @@ def run_api(config, ledger, telemetry=None):
         delivery_observer=sampler.delivered if sampler else None,
         demo=DemoClient(),
         preferences=InvestmentPreferencesStore(ledger),
+        investment_analyses=analyses,
+        portfolio_explanation=agent_research is not None,
         fake_portfolio=(
             supervisor if config.deployment == "lab" and config.broker_provider == "fake" else None
         ),

@@ -13,6 +13,8 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = (
     "tests/integration/test_investment_preferences_store.py",
+    "tests/integration/test_investment_analysis_store.py",
+    "tests/integration/test_portfolio_explanation_runtime.py",
     "tests/integration/test_investment_portfolio_paper.py",
     "tests/integration/test_dashboard_demo.py",
     "tests/integration/test_agent_research_runtime.py",

@@ -17,6 +17,9 @@ from services.setup.llm_credentials import (
 
 from .content_policy import valid_projection
 from .dispatch_journal import DispatchJournal, DispatchOutcome, JournalDenied
+from .portfolio_explanation import ENVELOPE, INSTRUCTIONS, PURPOSE, SCHEMA_JSON
+from .portfolio_explanation import valid_projection as valid_portfolio_projection
+from .portfolio_explanation import valid_result as valid_portfolio_result
 from .provider_http import Capability, OfflineProviderHttp, ProviderHttp
 from .provider_wire import Provider, ProviderResult, ResultState
 
@@ -136,6 +139,12 @@ class OfflineGateway:
         result = self._send(capability, authorized.projection, stopped, credential)
         if stopped():
             result = ProviderResult(ResultState.DISPATCH_CANCELLED)
+        elif (request.purpose == PURPOSE and result.state is ResultState.ACCEPTED
+              and not valid_portfolio_result(result.output, authorized.projection)):
+            result = (
+                ProviderResult(ResultState.INVALID_OUTPUT, result.usage)
+                if result.usage is not None else ProviderResult(ResultState.OUTCOME_UNKNOWN)
+            )
         elif result.usage is None and result.state in {
             ResultState.ACCEPTED, ResultState.INCOMPLETE, ResultState.INVALID_OUTPUT,
             ResultState.REFUSED,
@@ -184,11 +193,18 @@ class OfflineGateway:
         from .probe import PROBE_ENVELOPE
 
         profile = authorized.capability
-        if (request.envelope_version == PROBE_ENVELOPE) != (request.purpose == "PROBE"):
+        if not isinstance(profile, Capability):
+            return False
+        if (
+            (request.envelope_version == PROBE_ENVELOPE) != (request.purpose == "PROBE")
+            or (request.envelope_version == ENVELOPE) != (request.purpose == PURPOSE)
+            or (request.purpose == PURPOSE and (
+                profile.instructions != INSTRUCTIONS or profile.schema_json != SCHEMA_JSON
+            ))
+        ):
             return False
         return (
-            isinstance(profile, Capability)
-            and self._capabilities.get(self._capability_key(profile)) == profile
+            self._capabilities.get(self._capability_key(profile)) == profile
             and profile.provider is request.provider and profile.model == request.model
             and profile.profile_id == request.profile_id
             and profile.profile_generation == request.profile_generation
@@ -201,6 +217,8 @@ class OfflineGateway:
         )
 
     def _projection_permitted(self, projection: bytes, purpose: str) -> bool:
+        if purpose == PURPOSE:
+            return valid_portfolio_projection(projection)
         return purpose == "DIALOGUE" and valid_projection(projection)
 
 

@@ -13,6 +13,7 @@ import { AgentProcessingReceiptV1 } from './agentProcessingReceiptV1';
 import { InvestmentReasonCodeV1 } from './investmentReasonCodeV1';
 import { ProcessingStatusV1 } from './processingStatusV1';
 import { AgentProcessingReason } from './agentProcessingReason';
+import { AgentModelBindingV1 } from './agentModelBindingV1';
 import { PortfolioProcessingStatusV1 } from './portfolioProcessingStatusV1';
 
 

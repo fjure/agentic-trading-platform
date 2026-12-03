@@ -2,17 +2,22 @@
   "purpose": "PORTFOLIO_EXPLANATION_V1",
   "analysisId": "synthetic-fixture-",
   "analysisVersion": 1,
-  "state": "LOCAL_CLARIFICATION",
+  "state": "AWAITING_DECISION",
   "delivery": "NOT_SENT",
   "costState": "NOT_INCURRED",
-  "receiptId": "synthetic-fixture-",
+  "receiptId": null,
   "previewConsumed": false,
-  "revokedAt": "2026-11-23T12:00:00Z",
-  "runId": "synthetic-fixture-",
-  "resultReference": {
-    "kind": "SNAPSHOT",
-    "id": "synthetic-fixture-",
-    "version": 1
-  },
-  "reasonCodes": []
+  "revokedAt": null,
+  "runId": null,
+  "resultReference": null,
+  "reasonCodes": [
+    "PROCESSING_GRANT_REQUIRED"
+  ],
+  "previewProfile": {
+    "profileId": "synthetic-portfolio-profile",
+    "profileGeneration": 1,
+    "provider": "OPENAI",
+    "modelId": "synthetic-model",
+    "modelGeneration": 1
+  }
 }

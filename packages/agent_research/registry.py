@@ -104,15 +104,16 @@ QUANT_RESEARCH_V1 = AgentVersion(
     ),
     autonomy_level=0,
     abstention_rules=("MISSING_EVIDENCE", "UNSUPPORTED_HYPOTHESIS", "POLICY_DENIED"),
-    implementation_fingerprint=sha256(
-        Path(__file__).read_text(encoding="utf-8").encode("utf-8")
-    ).hexdigest(),
+    # Keep the existing v1 binding valid for already-enqueued research runs.
+    implementation_fingerprint="cd738c3cc28659187e672478b25a9a84f04003a63eb284de75460715167ddc47",
 )
 
 AGENTS = MappingProxyType({
     (QUANT_RESEARCH_V1.agent_id, QUANT_RESEARCH_V1.version): QUANT_RESEARCH_V1,
 })
 _provider_agent: AgentVersion | None = None
+_portfolio_agent: AgentVersion | None = None
+PORTFOLIO_AGENT_ID = "portfolio-explanation-agent-v1"
 
 
 def register_provider_agent(model: ModelBinding) -> AgentVersion:
@@ -129,6 +130,32 @@ def register_provider_agent(model: ModelBinding) -> AgentVersion:
     return candidate
 
 
+def register_portfolio_agent(model: ModelBinding) -> AgentVersion:
+    """Register the no-tool, separately authorized portfolio explanation identity."""
+    global _portfolio_agent
+    candidate = replace(
+        QUANT_RESEARCH_V1,
+        agent_id=PORTFOLIO_AGENT_ID,
+        role="PORTFOLIO_EXPLANATION",
+        description="Optionale Erklärung freigegebener deterministischer Portfoliobefunde.",
+        model_binding=model,
+        tools=(),
+        limits=AgentLimits(
+            max_input_tokens=8192, max_output_tokens=768, max_cost=Decimal("0.10"),
+            currency="USD", max_model_calls=1, max_steps=4, max_tool_calls=0,
+            max_experiments=0, max_parallelism=1, max_active_seconds=45, max_wall_seconds=300,
+        ),
+        abstention_rules=("MISSING_EVIDENCE", "POLICY_DENIED"),
+        implementation_fingerprint=sha256(
+            Path(__file__).read_text(encoding="utf-8").encode("utf-8")
+        ).hexdigest(),
+    )
+    if _portfolio_agent is not None and _portfolio_agent != candidate:
+        raise AgentPolicyDenied(AgentPolicyDenied.code)
+    _portfolio_agent = candidate
+    return candidate
+
+
 def require_agent(agent_id: str, version: int, policy_version: int) -> AgentVersion:
     if type(version) is not int or type(policy_version) is not int:
         raise AgentPolicyDenied(AgentPolicyDenied.code)
@@ -137,6 +164,10 @@ def require_agent(agent_id: str, version: int, policy_version: int) -> AgentVers
         agent_id, version
     ) == (_provider_agent.agent_id, _provider_agent.version):
         agent = _provider_agent
+    if agent is None and _portfolio_agent is not None and (
+        agent_id, version
+    ) == (_portfolio_agent.agent_id, _portfolio_agent.version):
+        agent = _portfolio_agent
     if agent is None or agent.policy_version != policy_version:
         raise AgentPolicyDenied(AgentPolicyDenied.code)
     return agent

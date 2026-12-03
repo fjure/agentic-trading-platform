@@ -21,7 +21,7 @@ _DIGEST = re.compile(r"[a-f0-9]{64}")
 _PROVIDERS = {"OPENAI", "ANTHROPIC"}
 _DATA_CLASSES = {
     "OPERATOR_RESEARCH_EXCERPT", "CONFIRMED_RESEARCH_FIELDS", "HISTORICAL_REVISION",
-    "PERSISTED_RESEARCH_RESULT",
+    "PERSISTED_RESEARCH_RESULT", "MINIMIZED_PORTFOLIO_FINDINGS",
 }
 _MAX_REVISION = 9007199254740991
 
@@ -30,6 +30,7 @@ class ProviderPurpose(StrEnum):
     DIALOGUE = "DIALOGUE"
     DISCOVERY = "DISCOVERY"
     PROBE = "PROBE"
+    PORTFOLIO_EXPLANATION = "PORTFOLIO_EXPLANATION"
 
 
 class ProviderProfileState(StrEnum):
@@ -154,6 +155,7 @@ class ProviderAuthority:
     dialogue: bool
     discovery: bool
     smoke_attempt_id: UUID | None
+    portfolio_explanation: bool = False
 
 
 def authority_hash(binding: ProviderBinding, epoch: int, purpose: ProviderPurpose) -> str:
@@ -219,7 +221,7 @@ class ProviderAuthorityStore:
     def _view(row, binding):
         return ProviderAuthority(
             row.epoch, ProviderProfileState(row.state), binding,
-            row.dialogue, row.discovery, row.smoke_attempt_id,
+            row.dialogue, row.discovery, row.smoke_attempt_id, row.portfolio_explanation,
         )
 
     def attest_credential(
@@ -259,7 +261,8 @@ class ProviderAuthorityStore:
     def _revoke_provider(transaction, provider):
         transaction.execute(text("""
             UPDATE agent_research.provider_authority
-            SET epoch=epoch+1,state='REVOKED',dialogue=false,discovery=false
+            SET epoch=epoch+1,state='REVOKED',dialogue=false,discovery=false,
+                portfolio_explanation=false
             WHERE provider=:provider AND state<>'REVOKED'
         """), {"provider": provider})
 
@@ -303,7 +306,7 @@ class ProviderAuthorityStore:
                 VALUES (:provider,:profile,:generation,:epoch,'STAGED')
                 ON CONFLICT (provider,profile_id) DO UPDATE SET generation=EXCLUDED.generation,
                   epoch=EXCLUDED.epoch,state='STAGED',dialogue=false,discovery=false,
-                  smoke_attempt_id=NULL
+                  portfolio_explanation=false,smoke_attempt_id=NULL
                 RETURNING *
             """), params).one()
             return self._view(created, binding)
@@ -329,6 +332,11 @@ class ProviderAuthorityStore:
             ProviderPurpose.PROBE: row.state == ProviderProfileState.STAGED,
             ProviderPurpose.DIALOGUE: row.state == ProviderProfileState.ACTIVE and row.dialogue,
             ProviderPurpose.DISCOVERY: row.state == ProviderProfileState.ACTIVE and row.discovery,
+            ProviderPurpose.PORTFOLIO_EXPLANATION: (
+                row.state == ProviderProfileState.ACTIVE and row.portfolio_explanation
+                and binding.data_classes == ("MINIMIZED_PORTFOLIO_FINDINGS",)
+                and binding.envelope_version == "portfolio-explanation-v1"
+            ),
         }
         if not allowed[purpose]:
             raise _denied()
@@ -347,14 +355,18 @@ class ProviderAuthorityStore:
             raise _denied()
         return self.require(binding, row.epoch, purpose, scope=scope)
 
-    def _transition(self, scope, binding, state, *, dialogue=False, discovery=False, smoke=None):
+    def _transition(
+        self, scope, binding, state, *, dialogue=False, discovery=False,
+        portfolio_explanation=False, smoke=None,
+    ):
         row = scope.execute(text("""
             UPDATE agent_research.provider_authority
             SET epoch=epoch+1,state=:state,dialogue=:dialogue,discovery=:discovery,
-              smoke_attempt_id=:smoke
+              portfolio_explanation=:portfolio,smoke_attempt_id=:smoke
             WHERE provider=:provider AND profile_id=:profile RETURNING *
         """), self._params(binding) | {
             "state": state.value, "dialogue": dialogue, "discovery": discovery, "smoke": smoke,
+            "portfolio": portfolio_explanation,
         }).one()
         return self._view(row, binding)
 
@@ -409,12 +421,31 @@ class ProviderAuthorityStore:
                 raise _denied()
             dialogue = enabled if purpose is ProviderPurpose.DIALOGUE else row.dialogue
             discovery = enabled if purpose is ProviderPurpose.DISCOVERY else row.discovery
-            if (dialogue, discovery) == (row.dialogue, row.discovery):
+            portfolio = (
+                enabled if purpose is ProviderPurpose.PORTFOLIO_EXPLANATION
+                else row.portfolio_explanation
+            )
+            if purpose is ProviderPurpose.PORTFOLIO_EXPLANATION and enabled and (
+                binding.data_classes != ("MINIMIZED_PORTFOLIO_FINDINGS",)
+                or binding.envelope_version != "portfolio-explanation-v1"
+                or dialogue or discovery
+            ):
+                raise _denied()
+            if enabled and purpose is not ProviderPurpose.PORTFOLIO_EXPLANATION and (
+                portfolio or "MINIMIZED_PORTFOLIO_FINDINGS" in binding.data_classes
+            ):
+                raise _denied()
+            if (dialogue, discovery, portfolio) == (
+                row.dialogue, row.discovery, row.portfolio_explanation,
+            ):
                 return self._view(row, binding)
+            state = (
+                ProviderProfileState.ACTIVE if dialogue or discovery or portfolio
+                else ProviderProfileState.VERIFIED
+            )
             return self._transition(
-                transaction, binding, ProviderProfileState.ACTIVE if dialogue or discovery
-                else ProviderProfileState.VERIFIED,
-                dialogue=dialogue, discovery=discovery, smoke=row.smoke_attempt_id,
+                transaction, binding, state, dialogue=dialogue, discovery=discovery,
+                portfolio_explanation=portfolio, smoke=row.smoke_attempt_id,
             )
 
     def revoke(self, binding, epoch, *, scope=None) -> ProviderAuthority:

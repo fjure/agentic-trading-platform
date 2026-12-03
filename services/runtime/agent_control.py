@@ -74,17 +74,20 @@ class ResearchControl:
         self.extra = dict(extra or {})
         self.discovery = discovery
         self.enqueue_interpretation = enqueue_interpretation
+        self.portfolio_processing = None
 
     def _hash(self, *parts):
         value = json.dumps(parts, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
         return digest(self.key, value.encode("ascii"), "sha256").hex()
 
-    def __call__(self, operation, params, query, payload, *, actor, key, trace, scope):
+    def __call__(
+        self, operation, params, query, payload, *, actor, key, trace, scope, portfolio=None,
+    ):
         if actor != "local-operator":
             raise AgentResearchError(403, "FORBIDDEN")
         try:
             return self._execute(
-                operation.operation_id, params, query, payload, actor, key, trace, scope
+                operation.operation_id, params, query, payload, actor, key, trace, scope, portfolio
             )
         except (
             CompanionConflict,
@@ -105,9 +108,24 @@ class ResearchControl:
             )
             raise AgentResearchError(getattr(error, "status", status), code) from None
 
-    def _execute(self, name, params, query, payload, actor, key, trace, scope):
+    def _execute(self, name, params, query, payload, actor, key, trace, scope, portfolio=None):
         identifier = params.get("id")
         turn = params.get("turnId")
+        if name in {
+            "createPortfolioProcessingPreview", "decidePortfolioProcessing",
+            "getPortfolioProcessingStatus", "getPortfolioProcessingResult",
+        }:
+            port = self.portfolio_processing
+            if port is None or portfolio is None:
+                raise AgentResearchError(503, "PROVIDER_UNAVAILABLE")
+            analysis = params["analysisId"]
+            if name == "createPortfolioProcessingPreview":
+                return 201, port.preview(actor, scope, analysis, payload, key, trace, portfolio)
+            if name == "decidePortfolioProcessing":
+                return 200, port.decide(actor, scope, analysis, payload, key, portfolio)
+            if name == "getPortfolioProcessingStatus":
+                return 200, port.status(actor, analysis, portfolio)
+            return 200, port.result(actor, analysis, params["resultId"], portfolio)
         if name == "createAgentProcessingPreview":
             return 201, self.processing.preview(actor, scope, identifier, turn, payload, key)
         if name == "getAgentProcessingStatus":
@@ -328,7 +346,8 @@ class ResearchControl:
         identifier = UUID(self._run_id(params["id"]))
         row = connection.execute(
             text("""
-            SELECT run_id FROM agent_research.runs WHERE run_id=:id AND actor=:actor FOR UPDATE
+            SELECT run_id FROM agent_research.runs WHERE run_id=:id AND actor=:actor
+              AND kind<>'PORTFOLIO_EXPLANATION' FOR UPDATE
         """),
             {"id": identifier, "actor": actor},
         ).scalar_one_or_none()

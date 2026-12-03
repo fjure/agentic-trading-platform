@@ -1,0 +1,174 @@
+<div class="insights">
+  <nav aria-label="Brotkrumennavigation">
+    <a routerLink="/portfolio"
+      [queryParams]="{ context: selectedSource()?.context, demoRunId: selectedSource()?.demoRunId }">
+      Mein Portfolio
+    </a>
+    <span aria-current="page">Portfolio Insights</span>
+  </nav>
+  <header>
+    <h1 tabindex="-1">Portfolio verstehen</h1>
+  </header>
+
+  @if (pending() === 'read') { <p role="status">Befunde werden geladen.</p> }
+  @if (failure(); as problem) {
+    <section class="notice" role="alert">
+      <p>{{ failureMessages[problem] }}</p>
+      @switch (problem) {
+        @case ('unauthorized') { <a mat-stroked-button routerLink="/onboarding">Lokale Sitzung aktivieren</a> }
+        @case ('conflict') {
+          <a mat-stroked-button routerLink="/portfolio"
+            [queryParams]="{ context: selectedSource()?.context, demoRunId: selectedSource()?.demoRunId }">
+            Aktuellen Portfoliostand öffnen
+          </a>
+        }
+        @case ('invalid-link') { <a mat-stroked-button routerLink="/portfolio">Quelle im Portfolio wählen</a> }
+        @default { <button mat-stroked-button type="button" (click)="reload()">Erneut laden</button> }
+      }
+    </section>
+  } @else if (view(); as result) {
+    <section aria-labelledby="analysis-basis">
+      <h2 id="analysis-basis">Datengrundlage</h2>
+      <dl class="facts">
+        <div><dt>Quelle</dt><dd>{{ sources[result.contextReference.context] }}</dd></div>
+        <div><dt>Snapshotrevision</dt><dd>{{ result.snapshotVersion }}</dd></div>
+        <div><dt>Methode</dt><dd>{{ result.methodVersion }}</dd></div>
+        @if (analysis(); as saved) {
+          <div><dt>Lokal gespeichert am</dt><dd>{{ saved.createdAt }}</dd></div>
+        }
+      </dl>
+      <details>
+        <summary>Quellenbindung anzeigen</summary>
+        <dl class="facts">
+          <div><dt>Snapshot</dt><dd>{{ result.snapshotId }}</dd></div>
+          @if (result.contextReference.demoRunId; as demoRun) {
+            <div><dt>Demolauf</dt><dd>{{ demoRun }}</dd></div>
+          }
+          @if (analysis(); as saved) {
+            <div><dt>Analyse</dt><dd>{{ saved.analysisId }} · Version {{ saved.version }}</dd></div>
+          }
+        </dl>
+        @if (analysis()?.sourceReferences?.length) {
+          <ul>
+            @for (source of analysis()?.sourceReferences; track $index) {
+              <li>{{ source.kind }} · {{ source.id }} @if (source.version !== null) { · Version {{ source.version }} }</li>
+            }
+          </ul>
+        }
+      </details>
+    </section>
+
+    <section aria-labelledby="analysis-findings">
+      <h2 id="analysis-findings">Befunde</h2>
+      @if (!result.insights.length) { <p>Für diesen Stand liegen keine Befunde vor.</p> }
+      @for (finding of result.insights; track finding.insightId) {
+        <article>
+          <h3>{{ finding.title }}</h3>
+          <p class="quality">{{ availability[finding.availability] }}</p>
+          <p>{{ finding.explanation }}</p>
+          @if (finding.metrics.length) {
+            <ul class="metrics" aria-label="Kennzahlen">
+              @for (metric of finding.metrics; track $index) {
+                <li>
+                  <span class="number">{{ metricValue(metric) }}</span>
+                  @if (metric.availability === 'STALE') { <span> · veraltet</span> }
+                  @if (metric.nativeAmount; as native) {
+                    <span class="secondary">
+                      Originalwährung · {{ native.value }} {{ native.currency }} · {{ native.asOf }}
+                      @if (native.availability === 'STALE') { · veraltet }
+                    </span>
+                  }
+                  @for (reason of metric.reasonCodes; track $index) {
+                    @if (metric.availability !== 'AVAILABLE') { <span class="secondary">{{ reasonLabel(reason) }}</span> }
+                  }
+                </li>
+              }
+            </ul>
+          }
+          @if (finding.availability !== 'AVAILABLE') {
+            @for (reason of finding.reasonCodes; track $index) {
+              <p>{{ reasonLabel(reason) }}</p>
+            }
+          }
+          <details>
+            <summary>Berechnung und Grenzen</summary>
+            <dl class="facts">
+              <div><dt>Methode</dt><dd>{{ finding.methodVersion }}</dd></div>
+              <div><dt>Beginn des Zeitraums</dt><dd>{{ finding.periodStart || 'Nicht belegt' }}</dd></div>
+              <div><dt>Bewertungsstand</dt><dd>{{ finding.periodEnd || 'Nicht belegt' }}</dd></div>
+            </dl>
+            @if (finding.inputReferences.length) {
+              <ul>
+                @for (source of finding.inputReferences; track $index) {
+                  <li>{{ source.kind }} · {{ source.id }} @if (source.version !== null) { · Version {{ source.version }} }</li>
+                }
+              </ul>
+            }
+            @if (finding.limitations.length) {
+              <ul>
+                @for (limitation of finding.limitations; track $index) { <li>{{ limitation }}</li> }
+              </ul>
+            }
+            @if (finding.allowedActions.length) {
+              <ng-container [ngTemplateOutlet]="findingActions" [ngTemplateOutletContext]="{ $implicit: finding.allowedActions }" />
+            }
+          </details>
+        </article>
+      }
+    </section>
+
+    @if (analysis(); as saved) {
+      <section aria-labelledby="additional-explanation">
+        <h2 id="additional-explanation">Zusätzliche KI-Erklärung</h2>
+        @if (saved.externalExplanationAvailability === 'UNAVAILABLE') {
+          <p>Eine zusätzliche KI-Erklärung ist derzeit nicht verfügbar.</p>
+          @if (saved.reasonCodes.length) {
+            <ul>
+              @for (reason of saved.reasonCodes; track $index) { <li>{{ reasonLabel(reason) }}</li> }
+            </ul>
+          }
+        }
+        <atl-portfolio-explanation [analysis]="saved" />
+      </section>
+    } @else {
+      <section aria-labelledby="local-analysis" [attr.aria-busy]="pending() === 'save'">
+        <h2 id="local-analysis">Lokale Analyse</h2>
+        <mat-checkbox [checked]="confirmed()" (change)="confirmed.set($event.checked)" [disabled]="pending() === 'save'">
+          Ich bestätige die Analyse für diesen Snapshot.
+        </mat-checkbox>
+        <button mat-flat-button type="button" (click)="analyze()"
+          [disabled]="!confirmed() || pending() !== null || saveFailure() === 'conflict'">
+          Portfolio lokal analysieren
+        </button>
+        @if (pending() === 'save') { <p role="status">Die lokale Analyse wird gespeichert.</p> }
+        @if (saveFailure(); as problem) {
+          <div class="notice" role="alert">
+            <p>{{ failureMessages[problem] }}</p>
+            @if (problem === 'unauthorized') {
+              <a mat-stroked-button routerLink="/onboarding">Lokale Sitzung aktivieren</a>
+            } @else if (problem === 'conflict') {
+              <a mat-stroked-button routerLink="/portfolio"
+                [queryParams]="{ context: selectedSource()?.context, demoRunId: selectedSource()?.demoRunId }">
+                Aktuellen Portfoliostand öffnen
+              </a>
+            }
+          </div>
+        }
+      </section>
+    }
+  } @else if (!pending()) {
+    <p>Wählen Sie im Portfolio den Bestand, den Sie untersuchen möchten.</p>
+    <div><a mat-stroked-button routerLink="/portfolio">Quelle im Portfolio wählen</a></div>
+  }
+</div>
+
+<ng-template #findingActions let-actions>
+  @for (action of actions; track $index) {
+    @if (action.kind === 'OPEN_PORTFOLIO') {
+      <a mat-button routerLink="/portfolio"
+        [queryParams]="{ context: selectedSource()?.context, demoRunId: selectedSource()?.demoRunId }">
+        Bestand ansehen
+      </a>
+    }
+  }
+</ng-template>

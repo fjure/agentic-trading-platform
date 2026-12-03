@@ -14,6 +14,7 @@ from fastapi import FastAPI, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from .offline_gateway import AuthorizedDispatch, DispatchRequest
+from .portfolio_explanation import PURPOSE
 from .provider_http import Capability
 from .provider_wire import Provider, _reject_nonfinite, _unique_fields
 
@@ -54,7 +55,7 @@ def _parse_request(body: bytes) -> DispatchRequest:
         request.expires_at.utcoffset() != timedelta(0)
         or not now < request.expires_at <= now + timedelta(minutes=10)
         or not all(_HASH.fullmatch(v) for v in (request.request_hash, request.projection_sha256))
-        or request.purpose not in {"DIALOGUE", "DISCOVERY", "PROBE"}
+        or request.purpose not in {"DIALOGUE", "DISCOVERY", "PROBE", PURPOSE}
         or not all(_IDENTIFIER.fullmatch(v) for v in (
             request.model, request.profile_id, request.envelope_version,
         ))

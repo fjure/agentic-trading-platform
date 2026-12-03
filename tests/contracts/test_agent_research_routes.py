@@ -138,7 +138,7 @@ def test_wire_registry_and_mounted_routes_match_openapi():
         for method, op in item.items()
         if method in {"get", "post", "put"}
     }
-    # APF owns its wire registry; IEF shares the transport with three exact new routes.
+    # APF and the exact IEF routes share the wire registry.
     # Only pending operations from the bounded matrix may be absent at runtime.
     ief_routes = {
         (entry["path"], entry["method"].upper(), operation_id)
@@ -147,14 +147,14 @@ def test_wire_registry_and_mounted_routes_match_openapi():
     }
     assert {operation_id for _, _, operation_id in ief_routes} == {
         "createPortfolioProcessingPreview", "getPortfolioProcessingStatus",
-        "decidePortfolioProcessing",
+        "decidePortfolioProcessing", "getPortfolioProcessingResult",
     }
     assert ief_routes <= expected.keys()
-    assert {(op.path, op.method, op.operation_id) for op in OPERATIONS} == (
-        expected.keys() - ief_routes
-    )
     pending = pending_contract_operations()
     pending_ief_routes = {route for route in ief_routes if route[2] in pending}
+    assert {(op.path, op.method, op.operation_id) for op in OPERATIONS} == (
+        expected.keys() - pending_ief_routes
+    )
     actual = {
         (route.path, method, route.operation_id)
         for route in create_app().routes

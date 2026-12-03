@@ -103,6 +103,7 @@ def test_supervisor_bridge_resolves_binding_before_consuming_and_checks_committe
         envelope_version=request.envelope_version,
         data_classes=("OPERATOR_RESEARCH_EXCERPT",),
         evidence_revision=None,
+        purpose="HYPOTHESIS_INTERPRETATION_V1",
     )
     pending = PendingDispatch(request, Mock(), uuid4(), binding, PROFILE)
     processing = Mock()

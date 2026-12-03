@@ -1,0 +1,88 @@
+@if (!opened()) {
+  @if (analysis().externalExplanationAvailability === 'REQUIRES_DECISION') {
+    <p>Vor dem Versand sehen Sie die vorgesehenen Befunde, das Modell und die Kostenobergrenze.</p>
+    <button mat-stroked-button type="button" (click)="open()">Zusätzliche KI-Erklärung öffnen</button>
+  } @else {
+    <button mat-stroked-button type="button" (click)="open()">Freigabestatus prüfen</button>
+  }
+} @else {
+  @if (busy()) { <p role="status">Freigabestatus wird geprüft.</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (status(); as current) {
+    <dl class="details">
+      <div><dt>Status</dt><dd>{{ stateLabels[current.state] }}</dd></div>
+      <div><dt>Versand</dt><dd>{{ deliveryLabels[current.delivery] }}</dd></div>
+      <div><dt>Kosten</dt><dd>{{ costLabels[current.costState] }}</dd></div>
+    </dl>
+    @if (current.state === 'BLOCKED') {
+      <p>Die Freigabe oder der geprüfte Nachweis wurde abgelehnt. Der lokale Befund bleibt erhalten.</p>
+    }
+    @if (current.state === 'PROPOSAL_VALIDATED' && current.resultReference) {
+      @if (result(); as explanation) {
+        <h3>Geprüfte zusätzliche Erklärung</h3>
+        <ul>
+          @for (entry of explanation.explanations; track entry.findingId) {
+            <li><strong>{{ findingTitle(entry.findingId) }}</strong> · {{ templateMessages[entry.template] }}</li>
+          }
+        </ul>
+      } @else {
+        <button mat-stroked-button type="button" (click)="readResult()" [disabled]="busy()">
+          Geprüfte Erklärung lesen
+        </button>
+      }
+    }
+    @if (canRevoke()) {
+      <button mat-stroked-button type="button" (click)="revoke()" [disabled]="busy()">Freigabe widerrufen</button>
+      @if (current.delivery !== 'NOT_SENT') {
+        <p>Der Widerruf kann bereits versandte Daten nicht zurückholen.</p>
+      }
+    }
+  }
+  <button mat-button type="button" (click)="refresh()" [disabled]="busy()">Freigabestatus neu laden</button>
+
+  @if (analysis().externalExplanationAvailability === 'REQUIRES_DECISION' && canDecide()) {
+    @if (previewProfile(); as profile) {
+      <button mat-stroked-button type="button" (click)="prepare()" [disabled]="busy()">
+        Vorschau für {{ profile.provider }} · {{ profile.modelId }}
+      </button>
+    } @else {
+      <p>Für diese Erklärung steht kein aktives Modellprofil zur Verfügung.</p>
+    }
+    <button mat-button type="button" (click)="decline()" [disabled]="busy()">Ohne KI-Erklärung fortfahren</button>
+  }
+
+  @if (preview(); as bound) {
+    <div class="preview" aria-label="Verbindliche Daten- und Kostenvorschau">
+      <h3>Daten- und Kostenvorschau</h3>
+      <dl class="details">
+        <div><dt>Zweck</dt><dd>Bestätigte Portfoliobefunde erklären</dd></div>
+        <div><dt>Anbieter und Modell</dt><dd>{{ bound.provider }} · {{ bound.modelId }}</dd></div>
+        <div><dt>Kostenobergrenze</dt><dd>{{ bound.costUpperBound }} {{ bound.costCurrency }}</dd></div>
+        <div><dt>Gültig bis</dt><dd>{{ bound.validUntil }}</dd></div>
+      </dl>
+      <h4>Vorgesehene Befunde</h4>
+      <ul>
+        @for (finding of bound.projection.findings; track $index) {
+          <li>
+            {{ findingLabels[finding.code] }}
+            @if (finding.value !== null) { · {{ finding.value }} @if (finding.unit === 'USD') { USD } }
+            @if (finding.availability === 'STALE') { · veraltet }
+            @if (finding.availability === 'UNAVAILABLE') { · nicht verfügbar }
+          </li>
+        }
+      </ul>
+      <p>Die Freigabe gilt für diesen gebundenen Datenumfang und die angezeigte Kostengrenze.</p>
+      <div class="confirmations">
+        <mat-checkbox [checked]="dataAccepted()" (change)="dataAccepted.set($event.checked)" [disabled]="busy()">
+          Ich genehmige den Versand dieser Daten.
+        </mat-checkbox>
+        <mat-checkbox [checked]="costAccepted()" (change)="costAccepted.set($event.checked)" [disabled]="busy()">
+          Ich genehmige die angezeigte Kostenobergrenze.
+        </mat-checkbox>
+      </div>
+      <button mat-flat-button type="button" (click)="send()" [disabled]="busy() || !previewProfile() || !dataAccepted() || !costAccepted()">
+        Gebundene Erklärung beauftragen
+      </button>
+    </div>
+  }
+}

@@ -317,6 +317,8 @@ export * from './portfolioProcessingFindingV1FindingReference';
 export * from './portfolioProcessingPreviewRequestV1';
 export * from './portfolioProcessingPreviewV1';
 export * from './portfolioProcessingProjectionV1';
+export * from './portfolioProcessingResultV1';
+export * from './portfolioProcessingResultV1ExplanationsInner';
 export * from './portfolioProcessingRevokeV1';
 export * from './portfolioProcessingSendV1';
 export * from './portfolioProcessingStatusV1';

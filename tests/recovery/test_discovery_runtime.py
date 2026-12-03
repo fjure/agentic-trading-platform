@@ -566,7 +566,7 @@ def guest():
         config = Config("alembic.ini")
         with owner.begin() as connection:
             config.attributes["connection"] = connection
-            command.upgrade(config, "0057_model_budget_periods")
+            command.upgrade(config, "head")
             register(connection)
             now = connection.scalar(text("SELECT clock_timestamp()"))
         _check(owner, worker, now)

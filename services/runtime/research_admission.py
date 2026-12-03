@@ -12,6 +12,10 @@ from packages.agent_research.runs import Claim
 from packages.persistence.transaction import ReadOnlyScopedConnection
 from services.llm_gateway.content_policy import valid_projection
 from services.llm_gateway.offline_gateway import AuthorizedDispatch, DispatchRequest
+from services.llm_gateway.portfolio_explanation import PURPOSE
+from services.llm_gateway.portfolio_explanation import (
+    valid_projection as valid_portfolio_projection,
+)
 from services.llm_gateway.provider_http import (
     Capability,
     conservative_input_bound,
@@ -46,8 +50,10 @@ class ResearchDispatchAdmission:
         if intent is None or intent.request != request:
             return None
         capability, binding = intent.capability, intent.binding
+        purpose = PURPOSE if binding.purpose == PURPOSE else "DIALOGUE"
         if (
-            capability.provider is not request.provider or capability.model != request.model
+            purpose != request.purpose
+            or capability.provider is not request.provider or capability.model != request.model
             or capability.profile_id != request.profile_id
             or capability.profile_generation != request.profile_generation
             or capability.model_generation != request.model_generation
@@ -90,7 +96,10 @@ class ResearchDispatchAdmission:
             return (
                 compare_digest(commitment, request.request_hash)
                 and compare_digest(sha256(content).hexdigest(), request.projection_sha256)
-                and valid_projection(content, binding.data_classes)
+                and (
+                    valid_portfolio_projection(content, binding.data_classes)
+                    if purpose == PURPOSE else valid_projection(content, binding.data_classes)
+                )
                 and 1 <= capability.max_output_tokens <= output_bound
                 and request.expires_at <= expires_at
                 and required_input <= input_bound

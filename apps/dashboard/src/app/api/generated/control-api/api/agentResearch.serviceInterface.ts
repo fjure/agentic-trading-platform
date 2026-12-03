@@ -50,6 +50,7 @@ import { InvestmentProblemV1 } from '../model/models';
 import { PortfolioProcessingDecisionV1 } from '../model/models';
 import { PortfolioProcessingPreviewRequestV1 } from '../model/models';
 import { PortfolioProcessingPreviewV1 } from '../model/models';
+import { PortfolioProcessingResultV1 } from '../model/models';
 import { PortfolioProcessingStatusV1 } from '../model/models';
 import { ProcessingDecisionV1 } from '../model/models';
 import { ProcessingPreviewRequestV1 } from '../model/models';
@@ -243,6 +244,15 @@ export interface AgentResearchServiceInterface {
      * @endpoint get /api/v1/research/agent/schedule
      */
     getAgentSchedule(extraHttpRequestParams?: any): Observable<AgentScheduleV1>;
+
+    /**
+     * getPortfolioProcessingResult
+     * Purpose-bound portfolio explanation over the authenticated Research supervisor. Provider dispatch requires an explicit data and cost decision and current evidence.
+     * @endpoint get /api/v1/research/agent/portfolio-analyses/{analysisId}/processing-results/{resultId}
+     * @param analysisId 
+     * @param resultId 
+     */
+    getPortfolioProcessingResult(analysisId: string, resultId: string, extraHttpRequestParams?: any): Observable<PortfolioProcessingResultV1>;
 
     /**
      * getPortfolioProcessingStatus
