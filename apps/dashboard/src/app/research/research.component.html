@@ -6,7 +6,7 @@
     <button mat-stroked-button type="button" (click)="companionOpen.set(true)">Research Companion öffnen</button>
   }
   @defer (when quantOpen()) {
-    <atl-quant-lab [instruments]="instruments()" (sessionLost)="sessionLost.emit()" />
+    <atl-quant-lab [instruments]="instruments()" [seed]="seed" (sessionLost)="sessionLost.emit()" />
   } @placeholder {
     <button mat-stroked-button type="button" (click)="quantOpen.set(true)">Quant Strategy Lab öffnen</button>
   }

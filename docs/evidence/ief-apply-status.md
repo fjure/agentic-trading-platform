@@ -14,7 +14,7 @@ Verifizierter Remote-main und lokaler Issue-Branch-HEAD: `82139cd2f4a87d88b92612
 | IEF-02 / #108 | Technisch abgeschlossen und nach main integriert. [Paketnachweis](ief-02.md) | Die menschliche Prüfung IEF-T-O05 gehört zu IEF-09. |
 | IEF-03 / #109 | Technisch abgeschlossen und nach main integriert. [Paketnachweis](ief-03.md) | Die integrierte menschliche Prüfung gehört zu IEF-09. |
 | IEF-04 / #110 | Technisch abgeschlossen und nach main integriert. [Paketnachweis](ief-04.md) | Reale Zweck-, Provider- und Kostenfreigaben gelten separat. Die menschliche Prüfung gehört zu IEF-09. |
-| IEF-05 / #111 | Offen. Die Registerprojektion steht aus. | IEF-01 ist technisch erfüllt. |
+| IEF-05 / #111 | Strategy Discovery lokal umgesetzt. [Paketnachweis](ief-05.md) | Remote-CI und Integration. |
 | IEF-06 / #112 | Offen. Die persistente Taskprojektion steht aus. | IEF-01 und IEF-04 sind technisch erfüllt. Der vorhandene Supervisor bleibt zuständig. |
 | IEF-07 / #113 | Nicht begonnen; neue Preview-/Guided-Laufzeit nicht implementiert | IEF-01, IEF-03 und IEF-05; bestehender Human-/Risk-/Executionpfad unverändert |
 | IEF-08 / #114 | Nicht begonnen; frühe Shell und synthetischer Prototyp sind keine integrierte Fachoberfläche | IEF-02–07 und deren geprüfte echte Quellen |

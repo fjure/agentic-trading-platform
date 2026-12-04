@@ -49,6 +49,6 @@ Eigene Component-/API-/SQL-/Securityprüfungen und betroffene Regressionen mit Q
 
 ## Apply-Status
 
-Nicht begonnen. Es gelten die technischen Voraussetzungen aus dem Dependencygraph. Die menschliche Abnahme findet in IEF-09 statt.
+Strategy Discovery lokal umgesetzt. Register, gespeicherte Research-Evidenz und getrennte Paper-Eignungsprüfung stehen für die technische Prüfung bereit. Remote-CI und Integration sind offen. Die menschliche Abnahme findet in IEF-09 statt.
 
 Prüfevidenz, konkreter Dependencyblocker und Wiederanlauf: `docs/evidence/ief-apply-status.md`. Keine Änderung normativer Anforderungen oder Abnahmeschwellen. Issue und Taskcheckbox bleiben bis zur vollständigen Definition of Done offen.

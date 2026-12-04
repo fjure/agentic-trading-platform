@@ -9,11 +9,19 @@
  */
 import { InvestmentAllowedActionV1 } from './investmentAllowedActionV1';
 import { InvestmentSourceReferenceV1 } from './investmentSourceReferenceV1';
+import { InvestmentStrategyPaperCheckV1 } from './investmentStrategyPaperCheckV1';
 import { InvestmentReasonCodeV1 } from './investmentReasonCodeV1';
 import { InvestmentPaperEligibilityV1 } from './investmentPaperEligibilityV1';
+import { InvestmentStrategyEvidenceV1 } from './investmentStrategyEvidenceV1';
 
 
 export interface InvestmentStrategyViewV1 { 
+    observedAt?: string;
+    registryRevision?: string;
+    researchStatus?: InvestmentStrategyViewV1.ResearchStatusEnum;
+    evidenceAvailability?: InvestmentStrategyViewV1.EvidenceAvailabilityEnum;
+    historicalEvidence?: Array<InvestmentStrategyEvidenceV1>;
+    paperCheck?: InvestmentStrategyPaperCheckV1;
     schemaVersion: InvestmentStrategyViewV1.SchemaVersionEnum;
     strategyId: string;
     version: number;
@@ -29,6 +37,16 @@ export interface InvestmentStrategyViewV1 {
     allowedActions: Array<InvestmentAllowedActionV1>;
 }
 export namespace InvestmentStrategyViewV1 {
+    export const ResearchStatusEnum = {
+        Available: 'AVAILABLE',
+        Blocked: 'BLOCKED',
+    } as const;
+    export type ResearchStatusEnum = typeof ResearchStatusEnum[keyof typeof ResearchStatusEnum];
+    export const EvidenceAvailabilityEnum = {
+        Available: 'AVAILABLE',
+        Unavailable: 'UNAVAILABLE',
+    } as const;
+    export type EvidenceAvailabilityEnum = typeof EvidenceAvailabilityEnum[keyof typeof EvidenceAvailabilityEnum];
     export const SchemaVersionEnum = {
         _1: '1',
     } as const;

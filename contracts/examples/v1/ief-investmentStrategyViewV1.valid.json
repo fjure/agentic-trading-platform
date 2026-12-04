@@ -8,20 +8,54 @@
   "limitations": [],
   "instrumentReferences": [],
   "dataRequirements": [],
-  "resultReferences": [],
-  "paperEligibility": {
-    "status": "ELIGIBLE",
-    "instrument": "SPY",
-    "eligibilityId": "synthetic-fixture-",
-    "revision": 1,
-    "checkedAt": "2026-11-23T12:00:00Z",
-    "validUntil": "2026-11-23T12:00:00Z",
-    "accountGeneration": 1,
-    "policyVersion": 1,
-    "dataReferences": [],
-    "approvalReferences": [],
-    "reasonCodes": []
-  },
+  "resultReferences": [
+    {
+      "kind": "REPORT",
+      "id": "synthetic-research-result",
+      "version": 1
+    }
+  ],
+  "paperEligibility": null,
   "reasonCodes": [],
-  "allowedActions": []
+  "allowedActions": [],
+  "observedAt": "2026-11-23T12:00:00Z",
+  "registryRevision": "quant-strategy-catalog-v1",
+  "researchStatus": "AVAILABLE",
+  "evidenceAvailability": "AVAILABLE",
+  "historicalEvidence": [
+    {
+      "resultId": "synthetic-research-result",
+      "resultVersion": 1,
+      "batchId": "synthetic-batch",
+      "reportId": "synthetic-research-result",
+      "candidateId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "candidateRole": "SEARCH",
+      "instrument": "SPY",
+      "researchMode": "STRICT_PIT",
+      "researchRole": "WALK_FORWARD_OOS",
+      "startAt": "2026-10-12T10:00:00Z",
+      "endAt": "2026-10-16T18:00:00Z",
+      "completedAt": "2026-11-23T11:00:00Z",
+      "datasetRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "phaseRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "feeUsd": "0.25",
+      "slippageBps": "2.00",
+      "status": "COMPLETE",
+      "comparisonKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "netReturn": "-0.125",
+      "maxDrawdown": "0.26",
+      "reasonCodes": [],
+      "limitations": [
+        "PRICE_ONLY"
+      ]
+    }
+  ],
+  "paperCheck": {
+    "status": "BLOCKED",
+    "instrument": "SPY",
+    "checkedAt": "2026-11-23T12:00:00Z",
+    "reasonCodes": [
+      "STRATEGY_INELIGIBLE"
+    ]
+  }
 }

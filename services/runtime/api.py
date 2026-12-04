@@ -345,6 +345,7 @@ def run_api(config, ledger, telemetry=None):
         demo=DemoClient(),
         preferences=InvestmentPreferencesStore(ledger),
         investment_analyses=analyses,
+        strategy_evidence=backtesting.read_strategy_evidence,
         portfolio_explanation=agent_research is not None,
         fake_portfolio=(
             supervisor if config.deployment == "lab" and config.broker_provider == "fake" else None

@@ -2123,6 +2123,36 @@
             "items": {
               "$ref": "#/components/schemas/InvestmentAllowedActionV1"
             }
+          },
+          "observedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "registryRevision": {
+            "$ref": "#/components/schemas/AgentOpaqueId"
+          },
+          "researchStatus": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "BLOCKED"
+            ]
+          },
+          "evidenceAvailability": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "UNAVAILABLE"
+            ]
+          },
+          "historicalEvidence": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/InvestmentStrategyEvidenceV1"
+            }
+          },
+          "paperCheck": {
+            "$ref": "#/components/schemas/InvestmentStrategyPaperCheckV1"
           }
         }
       },
@@ -3535,6 +3565,208 @@
           },
           "modelGeneration": {
             "$ref": "#/components/schemas/AgentRevision"
+          }
+        }
+      },
+      "InvestmentStrategyEvidenceV1": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "resultId",
+          "resultVersion",
+          "batchId",
+          "reportId",
+          "candidateId",
+          "candidateRole",
+          "instrument",
+          "researchMode",
+          "researchRole",
+          "startAt",
+          "endAt",
+          "completedAt",
+          "datasetRevision",
+          "phaseRevision",
+          "feeUsd",
+          "slippageBps",
+          "status",
+          "comparisonKey",
+          "netReturn",
+          "maxDrawdown",
+          "reasonCodes",
+          "limitations"
+        ],
+        "properties": {
+          "resultId": {
+            "$ref": "#/components/schemas/AgentOpaqueId"
+          },
+          "resultVersion": {
+            "$ref": "#/components/schemas/AgentRevision"
+          },
+          "batchId": {
+            "$ref": "#/components/schemas/AgentOpaqueId"
+          },
+          "reportId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentOpaqueId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidateId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "candidateRole": {
+            "type": "string",
+            "enum": [
+              "SEARCH",
+              "FLAT_REFERENCE",
+              "BUY_HOLD_REFERENCE"
+            ]
+          },
+          "instrument": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "^[A-Z][A-Z0-9.-]{0,31}$"
+          },
+          "researchMode": {
+            "type": "string",
+            "enum": [
+              "STRICT_PIT",
+              "RETROSPECTIVE_EXPLORATORY"
+            ]
+          },
+          "researchRole": {
+            "type": "string",
+            "enum": [
+              "IN_SAMPLE_ANALYSIS",
+              "PARAMETER_SELECTION",
+              "WALK_FORWARD_OOS",
+              "FINAL_HOLDOUT"
+            ]
+          },
+          "startAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "endAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtcTimestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "datasetRevision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "phaseRevision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "feeUsd": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "slippageBps": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMPLETE",
+              "BLOCKED",
+              "FAILED",
+              "NOT_EVALUATED_BY_PROTOCOL",
+              "NOT_EVALUATED_NO_SELECTION"
+            ]
+          },
+          "comparisonKey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "netReturn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxDrawdown": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reasonCodes": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9_]{1,80}$"
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9_]{1,80}$"
+            }
+          }
+        }
+      },
+      "InvestmentStrategyPaperCheckV1": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "instrument",
+          "checkedAt",
+          "reasonCodes"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ELIGIBLE",
+              "BLOCKED",
+              "UNAVAILABLE"
+            ]
+          },
+          "instrument": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "^[A-Za-z0-9._:-]+$"
+          },
+          "checkedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "reasonCodes": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "$ref": "#/components/schemas/InvestmentReasonCodeV1"
+            }
           }
         }
       }

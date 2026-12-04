@@ -13,6 +13,7 @@ import { BacktestingComponent } from './backtesting.component';
 import { ResearchProviderSmokeComponent } from './research-provider-smoke.component';
 import { AgentCompanionComponent } from './agent-companion.component';
 import { QuantLabComponent } from './quant-lab/quant-lab.component';
+import { readResearchSeed } from './strategy-discovery/research-handoff';
 
 const ACTIVE = new Set(['ACCEPTED', 'RUNNING', 'RETRY_WAIT']);
 const UTC_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/;
@@ -29,11 +30,12 @@ type Bound = { instrumentId: string; start: string; end: string; interval: Resea
 export class ResearchComponent implements OnInit, OnDestroy {
   private readonly api = inject(ResearchService);
   readonly sessionLost = output<void>();
-  readonly companionOpen = signal(['researchIdea', 'researchApproval', 'researchReport'].some(
-    key => new URL(window.location.href).searchParams.has(key)));
-  readonly quantOpen = signal(['quantExperiment', 'quantBatch'].some(
-    key => new URL(window.location.href).searchParams.has(key),
-  ));
+  private readonly query = new URL(window.location.href).searchParams;
+  readonly seed = readResearchSeed(this.query);
+  readonly companionOpen = signal(this.query.get('researchCompose') === '1' ||
+    ['researchIdea', 'researchApproval', 'researchReport'].some(key => this.query.has(key)));
+  readonly quantOpen = signal(this.seed !== null ||
+    ['quantExperiment', 'quantBatch'].some(key => this.query.has(key)));
   readonly catalog = signal<ResearchSourceCatalog | null>(null);
   readonly instruments = signal<ResearchInstrument[]>([]);
   readonly bars = signal<ResearchBarPage | null>(null);

@@ -13,6 +13,7 @@ import type {
 import { httpStatus, safeError } from '../../state/supervisor-api';
 import { QuantLabBuilderComponent } from './quant-lab-builder.component';
 import { QuantLabDetailComponent } from './quant-lab-detail.component';
+import type { ResearchSeed } from '../strategy-discovery/research-handoff';
 
 const PAGE_SIZE = 20;
 const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -29,6 +30,7 @@ type Section = QuantLabReliabilityReportPage.SectionEnum;
 export class QuantLabComponent implements OnInit, OnDestroy {
   private readonly api = inject(ResearchService);
   readonly instruments = input<readonly ResearchInstrument[]>([]);
+  readonly seed = input<ResearchSeed | null>(null);
   readonly sessionLost = output<void>();
   readonly catalog = signal<QuantLabStrategyCatalog | null>(null);
   readonly experiments = signal<readonly QuantLabExperimentDefinition[]>([]);
