@@ -7,7 +7,7 @@
   @if (error()) { <p class="feedback" role="alert">{{ error() }}</p> }
   @if (active()) {
     <atl-quant-lab-builder [catalog]="catalog()" [instruments]="instruments()" [busy]="busy()"
-      [definition]="experiment()?.definition ?? null"
+      [definition]="experiment()?.definition ?? null" [seed]="seed()"
       (saveDraft)="saveDraft($event)" (edited)="edited()" />
 
     <div class="workspace">

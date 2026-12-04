@@ -13,12 +13,14 @@ from pydantic import Field
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
+from packages.backtesting.jobs import BacktestError
 from services.control_api import paper_dto as dto
 from services.control_api.app import _body, _trace
 from services.control_api.auth import AuthDenied
+from services.control_api.investment_strategy_evidence import HISTORY_PATH, read_strategy_evidence
 from services.control_api.paper_commands import PaperCommandError, PaperCommands
 from services.control_api.paper_dto import DTO, Trace, Version, identity
-from services.control_api.quant_lab_dto import SCOPE_HEADER
+from services.control_api.quant_lab_dto import HEX, SCOPE_HEADER
 from services.control_api.quant_lab_routes import (
     quant_lab_path,
     quant_lab_problem,
@@ -207,6 +209,29 @@ def create_private_paper_app(commands, *, research=None, backtesting=None, readi
             return None
         values = request.headers.getlist(SCOPE_HEADER)
         return values[0] if len(values) == 1 else None
+
+    @app.get(HISTORY_PATH)
+    async def strategy_evidence(request: Request):
+        trace = request.state.trace_id
+        scope = quant_scope(request)
+        if scope is None or not HEX.fullmatch(scope):
+            return quant_lab_problem(403, "FORBIDDEN", trace)
+        pairs = request.query_params.multi_items()
+        query = dict(pairs)
+        if len(pairs) != 2 or set(query) != {"strategyId", "version"}:
+            return quant_lab_problem(400, "INVALID_REQUEST", trace)
+        version = query["version"]
+        if not (version.isascii() and version.isdecimal() and 1 <= len(version) <= 16):
+            return quant_lab_problem(400, "INVALID_REQUEST", trace)
+        if quant_lab is None:
+            return quant_lab_problem(503, "UNAVAILABLE", trace)
+        try:
+            return await run_in_threadpool(
+                read_strategy_evidence, quant_lab.storage, query["strategyId"], int(version),
+                actor=request.state.actor_id,
+            )
+        except BacktestError as error:
+            return quant_lab_problem(error.status, error.code, trace)
 
     register_quant_lab_routes(
         app, handler=service_handler(quant_lab), body_reader=_body, key_reader=research_key,

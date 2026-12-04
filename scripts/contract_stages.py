@@ -72,6 +72,7 @@ IEF_IMPLEMENTED = frozenset({
     "createInvestmentPortfolioAnalysis", "getInvestmentPortfolioAnalysis", "getInvestmentInsights",
     "createPortfolioProcessingPreview", "decidePortfolioProcessing",
     "getPortfolioProcessingStatus", "getPortfolioProcessingResult",
+    "listInvestmentStrategies", "getInvestmentStrategy",
 })
 IEF_OPERATIONS = dict.fromkeys(set(IEF_OPERATION_MATRIX) - IEF_IMPLEMENTED, "IEF-09")
 IEF_PAPER_SCHEMAS = frozenset({

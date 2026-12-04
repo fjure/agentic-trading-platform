@@ -85,8 +85,10 @@ export interface ExperienceServiceInterface {
      * @endpoint get /api/v1/experience/strategies/{id}/versions/{version}
      * @param id 
      * @param version 
+     * @param instrument Registered instrument for the explicit Paper compatibility check.
+     * @param evidenceId Existing actor-owned result for the chosen strategy version and instrument.
      */
-    getInvestmentStrategy(id: string, version: number, extraHttpRequestParams?: any): Observable<InvestmentStrategyViewV1>;
+    getInvestmentStrategy(id: string, version: number, instrument?: string, evidenceId?: string, extraHttpRequestParams?: any): Observable<InvestmentStrategyViewV1>;
 
     /**
      * getInvestmentTask

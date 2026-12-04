@@ -1,0 +1,248 @@
+<section class="strategy-shell" [attr.aria-busy]="loading()">
+  @switch (screen()) {
+    @case ('catalog') {
+      <header class="intro">
+        <h1 tabindex="-1">Strategien entdecken</h1>
+        <p>Registrierte Strategien, ihre Datengrundlage und veröffentlichte Research-Ergebnisse.</p>
+      </header>
+    }
+    @case ('detail') {
+      <nav aria-label="Brotkrumennavigation"><a routerLink="/strategies">Strategien</a></nav>
+      <header class="intro">
+        <h1 tabindex="-1">{{ detail()?.title ?? 'Strategie verstehen' }}</h1>
+        @if (detail(); as item) {
+          <p>Version {{ item.version }} @if (item.observedAt) { · Register zuletzt geprüft am <time [attr.datetime]="item.observedAt">{{ item.observedAt }}</time> }</p>
+        }
+      </header>
+    }
+    @case ('handoff') {
+      <header class="intro">
+        <h1 tabindex="-1">Paper-Strategieweg</h1>
+      </header>
+    }
+  }
+
+  @if (loading()) { <p role="status">Die bestätigte Quelle wird geladen …</p> }
+  @if (failure(); as problem) {
+    <section class="notice" role="alert">
+      <p>{{ failureText[problem] }}</p>
+      @if (screen() === 'handoff') {
+        <p>Der Paper-Übergang bleibt gesperrt. Prüfen Sie die Evidenz und Eignung erneut.</p>
+      }
+      @if (problem === 'unauthorized') {
+        <a mat-stroked-button routerLink="/operations">Zur lokalen Anmeldung</a>
+      } @else if (problem !== 'invalid') {
+        <button mat-stroked-button type="button" (click)="reload()">Erneut lesen</button>
+      }
+    </section>
+  }
+
+  @if (screen() === 'catalog') {
+    @if (page(); as catalog) {
+      <details class="filters">
+        <summary>Strategien filtern</summary>
+        <div class="field-row">
+          <label>Suche nach Strategie <input type="search" [value]="term()" (input)="term.set($any($event.target).value)" maxlength="80"></label>
+          <label>Instrument <select [value]="filterInstrument()" (change)="filterInstrument.set($any($event.target).value)">
+            <option value="">Alle Instrumente</option>
+            @for (symbol of instruments(); track symbol) { <option [value]="symbol">{{ symbol }}</option> }
+          </select></label>
+          <button mat-button type="button" (click)="term.set(''); filterInstrument.set('')">Filter zurücksetzen</button>
+        </div>
+      </details>
+      <p class="meta">Katalog geprüft am <time [attr.datetime]="catalog.observedAt">{{ catalog.observedAt }}</time>.</p>
+      @if (!catalog.items.length) {
+        <p role="status">Im bestätigten Katalog sind keine Strategien verfügbar.</p>
+      } @else if (!visible().length) {
+        <p role="status">Für diese Filter gibt es in den geladenen Karten keine Treffer.</p>
+      }
+      <div class="cards">
+        @for (item of visible(); track item.strategyId + ':' + item.version) {
+          <mat-card appearance="outlined">
+            <mat-card-content>
+              <p class="meta">Version {{ item.version }} · {{ item.researchStatus === 'AVAILABLE' ? 'Research verfügbar' : 'Research blockiert' }}</p>
+              <h2>{{ item.title }}</h2>
+              <p>{{ item.explanation }}</p>
+              <p class="meta">Instrumente {{ item.instrumentReferences.join(', ') }}</p>
+              <a mat-stroked-button [routerLink]="['/strategies', item.strategyId]" [queryParams]="{ version: item.version }"
+                [attr.aria-label]="'Strategie verstehen: ' + item.title">Strategie verstehen</a>
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+      @if (catalog.nextCursor) {
+        <button mat-stroked-button type="button" (click)="loadPage(true)" [disabled]="loading()">Weitere Strategien laden</button>
+      }
+    }
+  }
+
+  @if (screen() === 'detail') {
+    @if (detail(); as item) {
+      <section aria-labelledby="rule">
+        <h2 id="rule">Funktionsweise</h2>
+        <p>{{ item.explanation }}</p>
+        <dl class="facts">
+          <div><dt>Instrumente</dt><dd>{{ item.instrumentReferences.join(', ') || 'Nicht bestätigt' }}</dd></div>
+          <div><dt>Forschungsstand</dt><dd>{{ item.researchStatus === 'AVAILABLE' ? 'Registriert und für Research verfügbar' : 'Research derzeit blockiert' }}</dd></div>
+        </dl>
+        <details>
+          <summary>Daten, Regeln und Grenzen</summary>
+          @if (item.dataRequirements.length) {
+            <h3>Datenanforderungen</h3><ul>@for (text of item.dataRequirements; track $index) { <li>{{ text }}</li> }</ul>
+          }
+          @if (item.assumptions.length) {
+            <h3>Annahmen</h3><ul>@for (text of item.assumptions; track $index) { <li>{{ text }}</li> }</ul>
+          }
+          @if (item.limitations.length) {
+            <h3>Einschränkungen</h3><ul>@for (text of item.limitations; track $index) { <li>{{ text }}</li> }</ul>
+          }
+          @if (item.registryRevision) { <p>Registerrevision <code>{{ item.registryRevision }}</code></p> }
+        </details>
+        @if (item.reasonCodes.length) {
+          <ul>@for (code of item.reasonCodes; track $index) { <li>{{ reason(code) }}</li> }</ul>
+        }
+      </section>
+
+      <section aria-labelledby="evidence">
+        <h2 id="evidence">Historische Evidenz</h2>
+        <p>Die Ergebnisse beschreiben den belegten historischen Test. Die aktuelle Paper-Eignung wird separat geprüft.</p>
+        @if (item.evidenceAvailability === 'UNAVAILABLE') {
+          <p role="status">Die Ergebnisquelle ist derzeit nicht verfügbar. Die registrierte Strategie bleibt lesbar.</p>
+        } @else if (!evidence().length) {
+          <p role="status">Für diese Version sind keine historischen Ergebnisse veröffentlicht.</p>
+        }
+        @if (evidence().length >= 2) {
+          <details>
+            <summary>Zwei Ergebnisse vergleichen</summary>
+            <div class="field-row">
+              <label>Erstes Ergebnis <select [value]="compareLeft()" (change)="compareLeft.set($any($event.target).value)">
+                <option value="">Ergebnis auswählen</option>
+                @for (row of evidence(); track row.resultId) { <option [value]="row.resultId">{{ roles[row.researchRole] }} · {{ row.instrument }} · {{ row.startAt }} · {{ row.resultId }}</option> }
+              </select></label>
+              <label>Zweites Ergebnis <select [value]="compareRight()" (change)="compareRight.set($any($event.target).value)">
+                <option value="">Ergebnis auswählen</option>
+                @for (row of evidence(); track row.resultId) { <option [value]="row.resultId">{{ roles[row.researchRole] }} · {{ row.instrument }} · {{ row.startAt }} · {{ row.resultId }}</option> }
+              </select></label>
+            </div>
+            @if (pair(); as comparison) {
+              @if (comparison.comparable) {
+                <p role="status">Vergleichbare Ergebnisse mit derselben bestätigten Grundlage.</p>
+                <div class="cards" role="group" aria-label="Vergleichbare Ergebnisse">
+                  <ng-container [ngTemplateOutlet]="evidenceCard" [ngTemplateOutletContext]="{ $implicit: comparison.left }" />
+                  <ng-container [ngTemplateOutlet]="evidenceCard" [ngTemplateOutletContext]="{ $implicit: comparison.right }" />
+                </div>
+              } @else {
+                <p role="status">Diese Ergebnisse sind nicht vergleichbar.
+                  {{ comparison.differences.length ? 'Unterschiede: ' + comparison.differences.join(', ') + '.' : 'Eine gemeinsame bestätigte Vergleichsgrundlage fehlt.' }}
+                </p>
+              }
+            } @else if (compareLeft() && compareLeft() === compareRight()) {
+              <p role="status">Zwei unterschiedliche Ergebnisse auswählen.</p>
+            }
+          </details>
+        }
+        @for (row of evidence(); track row.resultId) {
+          <details class="entry">
+            <summary>{{ roles[row.researchRole] }} · {{ row.instrument }} · {{ evidenceStatus[row.status] }} · {{ row.startAt }}</summary>
+            <ng-container [ngTemplateOutlet]="evidenceCard" [ngTemplateOutletContext]="{ $implicit: row }" />
+          </details>
+        }
+      </section>
+
+      <section aria-labelledby="research-draft">
+        <h2 id="research-draft">Research vorbereiten</h2>
+        @if (item.researchStatus === 'AVAILABLE') {
+          <div class="field-row">
+            <label>Instrument für den Entwurf
+              <select [value]="researchInstrument()" (change)="researchInstrument.set($any($event.target).value)">
+                <option value="">Instrument auswählen</option>
+                @for (symbol of item.instrumentReferences; track symbol) { <option [value]="symbol">{{ symbol }}</option> }
+              </select>
+            </label>
+            @if (researchLink(); as binding) {
+              <a mat-flat-button routerLink="/operations" [queryParams]="binding">Research-Experiment entwerfen</a>
+            }
+          </div>
+          <p>Der Entwurf übernimmt Strategieversion und Instrument. Zeitraum, Datenmodus und Kosten wählen Sie im Quant Strategy Lab. Daten und Budget werden vor jedem Start geprüft.</p>
+        } @else {
+          <p>Für diese Version ist kein gebundener Research-Entwurf verfügbar.</p>
+        }
+        <a mat-stroked-button routerLink="/operations" [queryParams]="{ researchCompose: '1' }">Eigene Research-Frage klären</a>
+      </section>
+
+      <section aria-labelledby="paper-check" [attr.aria-busy]="checking()">
+        <h2 id="paper-check">Paper-Eignung prüfen</h2>
+        @if (!eligibleEvidence().length) {
+          <p role="status">Für keine Kombination aus Version und Instrument ist ein vollständiger historischer Bericht verfügbar. Der Paper-Übergang bleibt gesperrt.</p>
+        } @else {
+          <div class="field-row">
+            <label>Instrument für Paper
+              <select [value]="instrument()" (change)="updateInstrument($any($event.target).value)">
+                <option value="">Instrument auswählen</option>
+                @for (symbol of paperInstruments(); track symbol) { <option [value]="symbol">{{ symbol }}</option> }
+              </select>
+            </label>
+            <label>Historischer Bericht
+              <select [value]="evidenceId()" [disabled]="!instrument()" (change)="updateEvidence($any($event.target).value)">
+                <option value="">Bericht auswählen</option>
+                @for (row of matchingEvidence(); track row.resultId) { <option [value]="row.resultId">{{ roles[row.researchRole] }} · {{ row.startAt }} · {{ row.reportId }} · Revision {{ row.resultVersion }}</option> }
+              </select>
+            </label>
+            <button type="button" mat-stroked-button [disabled]="!evidenceForPaper() || checking()" (click)="checkPaper()">Aktuelle Paper-Eignung prüfen</button>
+          </div>
+          @if (checking()) { <p role="status">Der aktuelle Paper-Beleg wird geprüft …</p> }
+          @if (checkFailure(); as problem) { <p class="notice" role="alert">{{ failureText[problem] }} Paper bleibt gesperrt.</p> }
+          @if (checked()?.paperCheck; as check) {
+            <p role="status">{{ paperProof() ? 'Aktuelle Eignung für ' + check.instrument + ' bestätigt.' : 'Der Paper-Übergang bleibt gesperrt.' }}
+              Prüfzeit <time [attr.datetime]="check.checkedAt">{{ check.checkedAt }}</time>.
+            </p>
+            @if (check.reasonCodes.length) { <ul>@for (code of check.reasonCodes; track $index) { <li>{{ reason(code) }}</li> }</ul> }
+            @if (expired()) { <p role="status">Der Beleg ist abgelaufen. Prüfen Sie die Eignung erneut.</p> }
+          }
+          @if (paperProof(); as binding) {
+            <p class="meta">Eignungsrevision {{ binding.eligibilityRevision }} · gültig bis {{ checked()?.paperEligibility?.validUntil }}</p>
+            <a mat-flat-button routerLink="/paper/orders/new" [queryParams]="binding">Zur manuellen Paper-Vorbereitung</a>
+          }
+        }
+      </section>
+    }
+  }
+
+  @if (screen() === 'handoff') {
+    @if (checked() && !expired()) {
+      <p role="status">Strategieversion, Instrument, historische Evidenz und aktuelle Eignung wurden bestätigt. Der manuelle Vorschauweg wartet auf IEF-07.</p>
+    } @else if (expired()) {
+      <p role="alert">Der Eignungsbeleg ist abgelaufen. Paper bleibt gesperrt.</p>
+    }
+    @if (handoffBack(); as binding) {
+      <a mat-stroked-button [routerLink]="['/strategies', binding.strategyId]" [queryParams]="{ version: binding.version }">Zur Strategie zurück</a>
+    } @else {
+      <a mat-stroked-button routerLink="/strategies">Zurück zu Strategien</a>
+    }
+  }
+</section>
+
+<ng-template #evidenceCard let-row>
+  <article class="result">
+    <h3>{{ roles[row.researchRole] }} · {{ row.instrument }}</h3>
+    <p>{{ evidenceStatus[row.status] }} · {{ modes[row.researchMode] }} · {{ candidates[row.candidateRole] }}</p>
+    <dl class="facts">
+      <div><dt>Zeitraum</dt><dd><time [attr.datetime]="row.startAt">{{ row.startAt }}</time> bis <time [attr.datetime]="row.endAt">{{ row.endAt }}</time></dd></div>
+      <div><dt>Ergebnisrevision</dt><dd>{{ row.resultVersion }} · {{ row.resultId }}</dd></div>
+      @if (row.completedAt) {
+        <div><dt>Abgeschlossen am</dt><dd><time [attr.datetime]="row.completedAt">{{ row.completedAt }}</time></dd></div>
+      }
+      <div><dt>Datasetrevision</dt><dd><code>{{ row.datasetRevision }}</code></dd></div>
+      <div><dt>Phasenrevision</dt><dd><code>{{ row.phaseRevision }}</code></dd></div>
+      <div><dt>Gebühr</dt><dd>{{ row.feeUsd }} USD</dd></div>
+      <div><dt>Slippage</dt><dd>{{ row.slippageBps }} Basispunkte</dd></div>
+      <div><dt>Nettorendite als Anteil</dt><dd>{{ row.netReturn ?? 'Nicht verfügbar' }}</dd></div>
+      <div><dt>Maximaler Drawdown als Anteil</dt><dd>{{ row.maxDrawdown ?? 'Nicht verfügbar' }}</dd></div>
+    </dl>
+    @if (row.reasonCodes.length) { <ul>@for (code of row.reasonCodes; track $index) { <li>{{ reason(code) }}</li> }</ul> }
+    @if (row.limitations.length) { <ul>@for (text of row.limitations; track $index) { <li>{{ reason(text) }}</li> }</ul> }
+    @if (row.reportId) {
+      <a mat-stroked-button routerLink="/operations" [queryParams]="{ quantBatch: row.batchId, quantReport: row.reportId }">Originalbericht im Quant Strategy Lab öffnen</a>
+    }
+  </article>
+</ng-template>

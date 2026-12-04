@@ -10,6 +10,7 @@ import type {
   BacktestResearchMode, QuantLabExperimentCreateRequest, QuantLabInterval, QuantLabSearchSpace,
   QuantLabStrategyCatalog, QuantLabStrategyId, QuantLabStrategySelectionPolicy, ResearchInstrument,
 } from '../../api/generated/control-api/model/models';
+import type { ResearchSeed } from '../strategy-discovery/research-handoff';
 
 const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:(?:00|15|30|45):00(?:\.0{1,6})?Z$/;
 const UNIT = /^(?:0(?:\.\d{1,12})?|1(?:\.0{1,12})?)$/;
@@ -91,6 +92,7 @@ export class QuantLabBuilderComponent {
   readonly catalog = input<QuantLabStrategyCatalog | null>(null);
   readonly instruments = input<readonly ResearchInstrument[]>([]);
   readonly definition = input<QuantLabExperimentCreateRequest | null>(null);
+  readonly seed = input<ResearchSeed | null>(null);
   readonly busy = input(false);
   readonly saveDraft = output<QuantLabExperimentCreateRequest>();
   readonly edited = output<void>();
@@ -126,6 +128,7 @@ export class QuantLabBuilderComponent {
     this.revision();
     try {
       const grids = this.grids.getRawValue().map(parseGrid);
+      if (!grids.length) throw new Error('Ein bestätigtes Strategieraster ist erforderlich.');
       const keys = grids.map(grid => grid.space.strategyId);
       if (new Set(keys).size !== keys.length) throw new Error('Eine Strategie darf nur einmal im Raster stehen.');
       const count = grids.reduce((total, grid) => total + grid.count, 0);
@@ -136,8 +139,30 @@ export class QuantLabBuilderComponent {
     }
   });
 
+  readonly seedAllowed = computed(() => {
+    const seed = this.seed();
+    return seed !== null && this.catalog()?.items.some(item =>
+      item.strategyId === seed.strategyId && item.version === seed.version &&
+      item.symbols.some(symbol => symbol === seed.instrument),
+    ) === true;
+  });
+  readonly boundInstrument = computed(() => this.seedAllowed()
+    ? this.allowedInstruments().find(instrument => instrument.baseUnit === this.seed()?.instrument)
+    : undefined);
+  private seeded: ResearchSeed | null = null;
+
   constructor() {
     effect(() => this.hydrate(this.definition()));
+    effect(() => {
+      const seed = this.seed();
+      const instrument = this.boundInstrument();
+      if (this.definition() || !seed || !instrument || this.seeded === seed) return;
+      this.seeded = seed;
+      this.grids.clear({ emitEvent: false });
+      this.grids.push(search(seed.strategyId), { emitEvent: false });
+      this.form.controls.instrumentId.setValue(instrument.instrumentId, { emitEvent: false });
+      this.revision.update(value => value + 1);
+    });
     this.form.valueChanges.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(() => {
       this.revision.update(value => value + 1);
       this.error.set('');
@@ -163,7 +188,8 @@ export class QuantLabBuilderComponent {
         this.grids.push(grid, quiet);
       }
     } else {
-      this.grids.push(search(), quiet);
+      if (!this.seed()) this.grids.push(search(), quiet);
+      this.seeded = null;
     }
     this.folds.clear(quiet);
     for (let index = 0; index < (definition?.protocol.folds.length ?? 1); index++) this.folds.push(fold(), quiet);
@@ -189,6 +215,7 @@ export class QuantLabBuilderComponent {
   }
 
   addGrid(): void {
+    if (this.seed() && !this.definition()) return;
     const used = new Set(this.grids.getRawValue().map(grid => grid.strategyId));
     const available = this.catalog()?.items.find(item => !used.has(item.strategyId));
     if (available) this.grids.push(search(available.strategyId));
@@ -225,6 +252,11 @@ export class QuantLabBuilderComponent {
     if (symbol !== 'SPY' && symbol !== 'QQQ') throw new Error('Ein registriertes Researchinstrument auswählen.');
     const preview = this.preview();
     if (preview.count === null) throw new Error(preview.reason);
+    const seed = this.definition() ? null : this.seed();
+    if (seed && (!this.boundInstrument() || symbol !== seed.instrument || preview.spaces.length !== 1 ||
+        preview.spaces[0].strategyId !== seed.strategyId || preview.spaces[0].version !== seed.version)) {
+      throw new Error('Version und Instrument des Strategiewegs erneut bestätigen.');
+    }
     if (preview.spaces.some(space => !catalog.items.some(item => item.strategyId === space.strategyId
       && item.version === space.version && item.symbols.includes(symbol)
       && item.researchModes.includes(value.researchMode)))) {

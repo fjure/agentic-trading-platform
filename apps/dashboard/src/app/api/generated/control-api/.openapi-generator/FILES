@@ -279,7 +279,9 @@ model/investmentProcessingPreviewV1.ts
 model/investmentProcessingStatusV1.ts
 model/investmentReasonCodeV1.ts
 model/investmentSourceReferenceV1.ts
+model/investmentStrategyEvidenceV1.ts
 model/investmentStrategyPageV1.ts
+model/investmentStrategyPaperCheckV1.ts
 model/investmentStrategyViewV1.ts
 model/investmentTaskPageV1.ts
 model/investmentTaskViewV1.ts

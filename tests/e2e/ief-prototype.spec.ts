@@ -2,9 +2,9 @@ import { expect, test, type Page } from '../../apps/dashboard/node_modules/@play
 
 const screens = [
   ['/prototype/onboarding', 'Willkommen'], ['/home', 'Mein Überblick'], ['/prototype/portfolio', 'Mein Portfolio'],
-  ['/prototype/portfolio/insights', 'Portfolio verstehen'], ['/strategies', 'Strategien entdecken'],
-  ['/strategies/trend-long-flat?version=1', 'Strategie verstehen'], ['/tasks', 'AI-Aufgaben'],
-  ['/tasks/local-analysis', 'Auftrag verstehen'], ['/paper/orders/new', 'Paperanforderung vorbereiten'], ['/activity', 'Aktivität'],
+  ['/prototype/portfolio/insights', 'Portfolio verstehen'], ['/prototype/strategies', 'Strategien entdecken'],
+  ['/prototype/strategies/trend-long-flat?version=1', 'Strategie verstehen'], ['/tasks', 'AI-Aufgaben'],
+  ['/tasks/local-analysis', 'Auftrag verstehen'], ['/prototype/paper/orders/new', 'Paperanforderung vorbereiten'], ['/activity', 'Aktivität'],
 ];
 function recordApi(page: Page) {
   const calls: string[] = [];
@@ -26,7 +26,7 @@ test('all ten prototype screens deep link and reload without API, persistence, o
   }
   expect(calls).toEqual([]);
   expect(errors).toEqual([]);
-  for (const path of ['/strategies/local-analysis', '/tasks/trend-long-flat', '/strategies/trend-long-flat?version=2', '/prototype/portfolio?context=PAPER', '/prototype/portfolio?demoRunId=foreign', '/paper/orders/new?strategy=foreign&version=1']) {
+  for (const path of ['/prototype/strategies/local-analysis', '/tasks/trend-long-flat', '/prototype/strategies/trend-long-flat?version=2', '/prototype/portfolio?context=PAPER', '/prototype/portfolio?demoRunId=foreign', '/prototype/paper/orders/new?strategy=foreign&version=1']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: 'Objekt, Version oder Quellkontext nicht verfügbar' })).toBeVisible();
     await expect(page.getByText('1 000.00 USD', { exact: true })).toHaveCount(0);
@@ -56,7 +56,7 @@ test('J1 and J2 explicitly choose demo and confirm local analysis, retaining sta
 
 test('J3/J5 full evidence-eligibility-plan-preview-risk-confirm-status-activity flow has no API effect', async ({ page }) => {
   const calls = recordApi(page);
-  await page.goto('/strategies');
+  await page.goto('/prototype/strategies');
   await click(page, 'Strategie verstehen');
   await click(page, 'Historische Evidenz ansehen');
   await expect(page.getByText(/2025-01-01T00:00:00Z/)).toBeVisible();
@@ -126,7 +126,7 @@ test('all ten screens expose recovery states; new paper approval remains blocked
       await expect(page.getByRole('link', { name: 'Bestätigtes Beispiel erneut lesen' })).toBeVisible();
     }
   }
-  await page.goto('/paper/orders/new?phase=confirm&view=offline');
+  await page.goto('/prototype/paper/orders/new?phase=confirm&view=offline');
   await expect(page.getByRole('button', { name: 'Diese Paperanforderung simuliert bestätigen' })).toHaveCount(0);
 });
 

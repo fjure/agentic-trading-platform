@@ -13,7 +13,9 @@ PAPER_DATABASE = "lab_paper_runtime"
 def _engine(role, database=PAPER_DATABASE):
     from sqlalchemy import URL, create_engine, event
 
-    login = "atl_backtest_worker_login" if role == "atl_backtest_worker" else "lab_migration"
+    login = f"{role}_login" if role in {"atl_backtest_worker", "atl_paper_control_api"} else (
+        "lab_migration"
+    )
     engine = create_engine(
         URL.create("postgresql+psycopg", username=login, host="postgres", database=database),
         hide_parameters=True,
@@ -467,7 +469,12 @@ def probe():
 def verify():
     from sqlalchemy import text
 
+    from packages.backtesting.experiment_storage import ExperimentStorage
+    from packages.backtesting.jobs import BacktestError
+    from services.control_api.investment_strategy_evidence import read_strategy_evidence
+
     admin = _engine("lab_migration")
+    paper_control = _engine("atl_paper_control_api")
     try:
         with admin.connect() as conn:
             baseline, batch_id = conn.execute(
@@ -483,8 +490,26 @@ def verify():
                 == 28
             )
             assert conn.execute(text("SELECT count(*) FROM public.broker_orders")).scalar_one() == 0
+        store = ExperimentStorage(paper_control)
+        with paper_control.connect() as conn:
+            assert conn.execute(text("SELECT current_user,session_user")).one() == (
+                "atl_paper_control_api", "atl_paper_control_api_login",
+            )
+        readout = read_strategy_evidence(store, "buy-hold-v1", 1, actor="local-operator")
+        holdout = next(
+            result for result in readout["results"] if result["researchRole"] == "FINAL_HOLDOUT"
+        )
+        assert holdout["batchId"] == str(batch_id) and holdout["status"] == "COMPLETE"
+        assert holdout["comparisonKey"]
+        try:
+            read_strategy_evidence(store, "buy-hold-v1", 1, actor="foreign")
+        except BacktestError as error:
+            assert error.code == "FORBIDDEN"
+        else:
+            raise AssertionError("A different actor gained access to strategy evidence")
         print("VERIFIED")
     finally:
+        paper_control.dispose()
         admin.dispose()
 
 

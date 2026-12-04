@@ -4,6 +4,16 @@
     <mat-card-subtitle>Strict PIT · unabhängige Phasen · lokales Research</mat-card-subtitle>
   </mat-card-header>
   <mat-card-content>
+    @if (seed(); as selected) {
+      @if (!definition()) {
+        <p>Strategieübergang {{ selected.strategyId }} · Version {{ selected.version }} · {{ selected.instrument }}</p>
+        @if (!boundInstrument()) {
+          <p role="status">Die gebundene Strategie und das Researchinstrument werden im Katalog geprüft. Der Entwurf bleibt gesperrt, solange die Quelle fehlt oder die Version gewechselt hat.</p>
+        } @else {
+          <p>Wählen Sie Zeitraum, Hypothese und Kosten. Die vorhandene Validierung prüft Daten und Budget vor jedem Start.</p>
+        }
+      }
+    }
     <form [formGroup]="form" (ngSubmit)="submit()">
       <mat-form-field class="hypothesis">
         <mat-label>Forschungshypothese</mat-label>
@@ -60,7 +70,7 @@
           </fieldset>
         }
       </div>
-      <button mat-button type="button" (click)="addGrid()" [disabled]="busy() || grids.length >= (catalog()?.items?.length ?? 0)">Strategie zum Raster hinzufügen</button>
+      <button mat-button type="button" (click)="addGrid()" [disabled]="busy() || (seed() !== null && !definition()) || grids.length >= (catalog()?.items?.length ?? 0)">Strategie zum Raster hinzufügen</button>
       <div class="preview" aria-live="polite">
         @let count = preview().count;
         @let references = catalog()?.limits.referenceCount ?? 2;
@@ -125,7 +135,7 @@
         <mat-form-field><mat-label>Slippage (Basispunkte)</mat-label><input matInput formControlName="slippageBps" inputmode="decimal" required></mat-form-field>
       </div>
       @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
-      <button mat-flat-button type="submit" [disabled]="busy() || !catalog()">Entwurf speichern</button>
+      <button mat-flat-button type="submit" [disabled]="busy() || !catalog() || (seed() !== null && !definition() && !boundInstrument())">Entwurf speichern</button>
     </form>
   </mat-card-content>
 </mat-card>

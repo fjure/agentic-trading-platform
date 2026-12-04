@@ -458,20 +458,42 @@ export class ExperienceService extends BaseService implements ExperienceServiceI
      * @endpoint get /api/v1/experience/strategies/{id}/versions/{version}
      * @param id 
      * @param version 
+     * @param instrument Registered instrument for the explicit Paper compatibility check.
+     * @param evidenceId Existing actor-owned result for the chosen strategy version and instrument.
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public getInvestmentStrategy(id: string, version: number, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<InvestmentStrategyViewV1>;
-    public getInvestmentStrategy(id: string, version: number, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InvestmentStrategyViewV1>>;
-    public getInvestmentStrategy(id: string, version: number, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InvestmentStrategyViewV1>>;
-    public getInvestmentStrategy(id: string, version: number, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public getInvestmentStrategy(id: string, version: number, instrument?: string, evidenceId?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<InvestmentStrategyViewV1>;
+    public getInvestmentStrategy(id: string, version: number, instrument?: string, evidenceId?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InvestmentStrategyViewV1>>;
+    public getInvestmentStrategy(id: string, version: number, instrument?: string, evidenceId?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InvestmentStrategyViewV1>>;
+    public getInvestmentStrategy(id: string, version: number, instrument?: string, evidenceId?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (id === null || id === undefined) {
             throw new Error('Required parameter id was null or undefined when calling getInvestmentStrategy.');
         }
         if (version === null || version === undefined) {
             throw new Error('Required parameter version was null or undefined when calling getInvestmentStrategy.');
         }
+
+        let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'instrument',
+            <any>instrument,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'evidenceId',
+            <any>evidenceId,
+            QueryParamStyle.Form,
+            true,
+        );
+
 
         let localVarHeaders = this.defaultHeaders;
 
@@ -506,6 +528,7 @@ export class ExperienceService extends BaseService implements ExperienceServiceI
         return this.httpClient.request<InvestmentStrategyViewV1>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                params: localVarQueryParameters.toHttpParams(),
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

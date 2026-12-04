@@ -201,6 +201,7 @@ def create_app(
     preferences=None,
     fake_portfolio=None,
     investment_analyses=None,
+    strategy_evidence=None,
     portfolio_explanation=False,
     setup=None,
     trading_profile=None,
@@ -238,6 +239,11 @@ def create_app(
         preferences_problem,
         register_preferences_routes,
     )
+    from services.control_api.investment_strategy_routes import (
+        register_strategy_routes,
+        strategy_path,
+        strategy_problem,
+    )
     from services.control_api.paper_commands import PaperCommandError
     from services.control_api.paper_routes import paper_problem, register_paper_routes
     from services.control_api.quant_lab_routes import (
@@ -252,6 +258,10 @@ def create_app(
     research_scope_key = secrets.token_bytes(32)
 
     def public_problem(request, status, code):
+        if strategy_path(request.url.path):
+            if status == 400 and request.headers.getlist("origin") not in ([], [auth.origin]):
+                status = 403
+            return strategy_problem(status, request.state.trace_id)
         if analysis_path(request.url.path):
             origins = request.headers.getlist("origin")
             allowed = ([], [auth.origin]) if request.method in {"GET", "HEAD"} else ([auth.origin],)
@@ -347,7 +357,7 @@ def create_app(
             ):
                 token = request.cookies.get("atl_session", "")
                 request.state.actor_id = auth.authenticate(token)
-                if quant_lab_path(request.url.path):
+                if quant_lab_path(request.url.path) or strategy_path(request.url.path):
                     request.state.quant_scope = hmac.digest(
                         quant_scope_key, token.encode("ascii"), "sha256"
                     ).hex()
@@ -419,6 +429,7 @@ def create_app(
 
     portfolio_source = portfolio_source_reader(fake_reader=fake_portfolio, demo=demo, paper=paper)
     register_portfolio_route(app, read=portfolio_source)
+    register_strategy_routes(app, demo=demo, paper=paper, evidence_reader=strategy_evidence)
     register_analysis_routes(
         app, store=investment_analyses, read_source=portfolio_source,
         body_reader=_body, key_reader=key, explanation=portfolio_explanation,

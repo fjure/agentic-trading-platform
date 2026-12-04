@@ -50,6 +50,16 @@ Optionale KI-Erklärung verwendet vorhandenen Gateway und Supervisor mit **neuer
 
 `agent-task-model.md` definiert reale Zustände und Aktionsverweise. Ergänzt werden versionierte Intent-Metadaten an bestehenden Researchquellen: Akteur, Typ, Zweck, Nutzerabsichtsrevision, Daten-/Toolallowlist, Agent-/Policy-/Modellbindungen und Ergebnisreferenzen. Fachliche Freigaben bleiben in ihren bisherigen Stores; UIlabels erzeugen keine neuen Transitions. Kein freies Taskexecute. Freie Researchanlage geht über bestehende Dialog-/Ideenbefehle; der Klick bereitet vor. IEF-04 ergänzt nur den begrenzten Erklärungszweck aus D3. Alternative universelle neue AgentTaskqueue verworfen, weil sie Budget, Fence und Approval duplizieren würde.
 
+Die Registeransicht liest die gepinnte Quant-Implementierung und getrennt davon die
+bereits gespeicherten Researchresultate des Betreibers. Der Detailvertrag ergänzt
+Evidenzstatus und begrenzte Ergebnisdaten. Vergleichsspalten benötigen denselben
+serverseitigen Vergleichsschlüssel für Datensicht, Zeitrolle, Modus und Kosten.
+Die optionale Parameterpaarung `instrument` und `evidenceId` löst ausschließlich
+eine gespeicherte Paper-Eignungsprüfung für genau die gewählte Evidenz aus.
+Fehlt ein aktiver und exakt passender Paperbeleg, bleibt `paperEligibility` null.
+`paperCheck` nennt den Prüfstand und die Gründe. Ein positiver Nachweis übergibt
+an IEF-07 ausschließlich die verifizierten Strategie-, Evidenz- und Eignungsreferenzen.
+
 ### D5 Paperpreview als dünne Ergänzung
 
 `guided-order-design.md` beschreibt zwei additive Endpunkte `/paper/order-previews` und `/paper/guided-order-requests`. Preview ist read-/prüfungsseitig ohne Riskreservation oder Broker-I/O. Die zweite Operation konsumiert den Previewbeleg atomar und erzeugt die vorhandene Human-Anforderung unter denselben Idempotenz-/Accountgrenzen. Kein neuer Submitpfad; alte `/paper/order-requests` bleiben unverändert. BUY auf bereits gehaltene Position bleibt gesperrt. Cash-/Gewichtsauswirkungen bleiben nullable, falls passende Bewertung fehlt. LIMIT-SELL zeigt Mindestbruttoerlös, keine falsche Kostenobergrenze.

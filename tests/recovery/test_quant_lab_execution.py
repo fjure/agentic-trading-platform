@@ -140,14 +140,54 @@ def verify_quant_restart(engine):
         for row in final_links
         if row.role == "SEARCH" and row.phase_key.endswith((":test", ":holdout"))
     )
+    from services.control_api.investment_strategy_evidence import read_strategy_evidence
+
+    search_and_flat = read_strategy_evidence(control, "flat-v1", 1, actor="local-operator")
+    buy_hold = read_strategy_evidence(control, "buy-hold-v1", 1, actor="local-operator")
+    assert not read_strategy_evidence(control, "flat-v1", 2, actor="local-operator")["results"]
+    assert {row["batchId"] for row in search_and_flat["results"]} == {str(batch_id)}
+    blocked_search = [
+        row
+        for row in search_and_flat["results"]
+        if row["candidateRole"] == "SEARCH" and row["reportId"] is None
+    ]
+    assert {row["researchRole"] for row in blocked_search} == {"WALK_FORWARD_OOS", "FINAL_HOLDOUT"}
+    assert all(
+        row["status"] == "NOT_EVALUATED_NO_SELECTION" and row["comparisonKey"] is None
+        for row in blocked_search
+    )
+    held_out = next(
+        row
+        for row in search_and_flat["results"]
+        if row["candidateRole"] == "FLAT_REFERENCE" and row["researchRole"] == "FINAL_HOLDOUT"
+    )
+    same_holdout = next(
+        row for row in buy_hold["results"] if row["researchRole"] == "FINAL_HOLDOUT"
+    )
+    selection = next(
+        row for row in buy_hold["results"] if row["researchRole"] == "PARAMETER_SELECTION"
+    )
+    assert held_out["comparisonKey"] == same_holdout["comparisonKey"]
+    assert held_out["comparisonKey"] is not None
+    assert held_out["comparisonKey"] != selection["comparisonKey"]
+    assert held_out["resultId"] == held_out["reportId"]
+    assert held_out["datasetRevision"] == same_holdout["datasetRevision"]
+    assert held_out["startAt"] < held_out["endAt"] <= held_out["completedAt"]
+    assert held_out["feeUsd"] == same_holdout["feeUsd"]
+    assert held_out["slippageBps"] == same_holdout["slippageBps"]
+    assert held_out["instrument"] == "SPY"
+    assert {"NO_FILLS", "NO_EXPOSURE", "NOT_STRICT_PIT"} <= set(held_out["limitations"])
+
     assert ExperimentStorage(worker_engine).claim(uuid4()) is None
     control.engine.dispose()
     worker_engine.dispose()
 
 
 def test_quant_lab_execution_restart_actual_postgresql():
+    from tests.integration.ledger_support import ensure_role_test_groups
     from tests.integration.test_quant_lab_worker import host
 
+    ensure_role_test_groups()
     assert host("tests.recovery.test_quant_lab_execution").endswith("/restart/restore")
 
 
@@ -160,9 +200,12 @@ if __name__ == "__main__" and sys.argv[1:] == ["guest"]:
         engine.dispose()
         print("PASS quant worker/selection/child/restart")
     except Exception as error:
-        locations = ",".join(
-            f"{Path(frame.filename).name}:{frame.lineno}"
-            for frame in traceback.extract_tb(error.__traceback__)[-5:]
-        )
-        print(f"FAIL {type(error).__name__} {locations}")
+        frames = [
+            frame for frame in traceback.extract_tb(error.__traceback__)
+            if frame.filename.startswith("/opt/lab/") and "/site-packages/" not in frame.filename
+        ]
+        locations = ",".join(f"{Path(frame.filename).name}:{frame.lineno}" for frame in frames[-5:])
+        sqlstate = getattr(getattr(error, "orig", None), "sqlstate", "-")
+        code = getattr(error, "code", None) or sqlstate
+        print(f"FAIL {type(error).__name__} {code} {locations}")
         raise SystemExit(1) from None

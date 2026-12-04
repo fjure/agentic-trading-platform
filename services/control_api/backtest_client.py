@@ -10,6 +10,11 @@ from packages.backtesting.jobs import BacktestError
 from services.control_api.backtest_dto import RESPONSE_MODELS, BacktestProblem
 from services.control_api.backtest_routes import CURRENT_TRACE
 from services.control_api.backtest_service import identity, pairs
+from services.control_api.investment_strategy_evidence import (
+    HISTORY_PATH,
+    STRATEGY_ID,
+    StrategyEvidencePage,
+)
 from services.control_api.quant_lab_dto import (
     BASE as QUANT_BASE,
 )
@@ -131,6 +136,34 @@ class BacktestClient:
         except Exception:
             failure = 503, "UNAVAILABLE"
         raise BacktestError(*failure)
+
+    def read_strategy_evidence(self, strategy_id, version, *, actor, scope, trace):
+        if actor != "local-operator" or not isinstance(scope, str) or not HEX.fullmatch(scope):
+            raise BacktestError(403, "FORBIDDEN")
+        if (
+            not isinstance(strategy_id, str) or not STRATEGY_ID.fullmatch(strategy_id)
+            or type(version) is not int or not 1 <= version <= 2**53 - 1
+        ):
+            raise BacktestError(400, "INVALID_REQUEST")
+        headers = {"Accept-Encoding": "identity", SCOPE_HEADER: scope}
+        if isinstance(trace, str) and TRACE.fullmatch(trace):
+            headers["traceparent"] = "00-" + trace + "-" + secrets.token_hex(8) + "-00"
+        try:
+            with httpx.Client(
+                transport=self._transport, timeout=5, trust_env=False, follow_redirects=False,
+            ) as client:
+                with client.stream(
+                    "GET", _PRIVATE + HISTORY_PATH,
+                    params={"strategyId": strategy_id, "version": version}, headers=headers,
+                ) as response:
+                    if response.status_code != 200 or response.headers.get(
+                        "content-type", ""
+                    ).split(";", 1)[0].lower() != "application/json":
+                        raise ValueError("unexpected evidence response")
+                    page = StrategyEvidencePage.model_validate(_response_json(response))
+                    return page.model_dump()["results"]
+        except (ValueError, httpx.HTTPError, httpx.StreamError):
+            raise BacktestError(503, "UNAVAILABLE") from None
 
     def read_strategies(self):
         return self._request("read_strategies", "strategies")
