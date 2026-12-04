@@ -20,7 +20,7 @@ Die verlinkten Work Packages enthalten Abhängigkeiten und Abnahmekriterien. Der
 
 ## 5. Strategy Discovery
 
-- [ ] 5.1 [IEF-05](work-packages/IEF-05.md) Versionierte Registerprojektion mit verständlichen Karten/Details, Forschungsstand und separater Papereligibility, Ergebnisreferenzen und Kompatibilitätsmatrix. Bestehende Quant-/Companionpfade für Vorbereitung verwenden. Verifikation: paketbezogene Positiv-/Negativfälle, Dokumentation und unabhängigen Review gemäß Work Package nachweisen. Historische Evidenz von aktueller Paper-Eignung trennen und versionierten Übergang gemäß IEF-T-S06/S07 prüfen.
+- [x] 5.1 [IEF-05](work-packages/IEF-05.md) Versionierte Registerprojektion mit verständlichen Karten/Details, Forschungsstand und separater Papereligibility, Ergebnisreferenzen und Kompatibilitätsmatrix. Bestehende Quant-/Companionpfade für Vorbereitung verwenden. Verifikation: paketbezogene Positiv-/Negativfälle, Dokumentation und unabhängigen Review gemäß Work Package nachweisen. Historische Evidenz von aktueller Paper-Eignung trennen und versionierten Übergang gemäß IEF-T-S06/S07 prüfen.
 
 ## 6. AI Task Center
 

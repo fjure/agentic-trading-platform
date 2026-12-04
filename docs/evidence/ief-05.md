@@ -32,3 +32,9 @@ Der unabhängige Review prüfte die Angular-Navigation ohne implizite Mutation, 
 Der Angular-Produktionsbuild und die Chromium-Suite bestanden mit 77 Tests. Die lokale Browserkonfiguration übersprang 23 separat konfigurierte Laufzeitfälle. Die acht Strategy- und Barrierefreiheitsfälle bestanden nach der abschließenden Ergänzung der Warntexte erneut. Der Build meldet weiterhin die bestehende CSS-Budgetwarnung des Supervisors.
 
 Es gibt keine neue Migration oder Berechtigung. Der bisherige Anwendungsstand kann ohne Datenrückmigration wieder bereitgestellt werden. Nach einem Neustart oder einer belegten Änderung wird eine neue Registerseite und bei Bedarf eine neue Eignungsprüfung angefordert. Die menschliche Abnahme bleibt Teil von IEF-09.
+
+## GitHub-Integration
+
+Der Docker-Test `scripts/test-research-db.py` bestand lokal mit 21 Tests. Der gesonderte Isolationslauf bestätigte den Ergebniszugriff unter `atl_paper_control_api`, die Abweisung eines fremden Akteurs und die unveränderte Ledger- und Orderhistorie nach Recovery. SHA-256 des JUnit-Nachweises: `a512266a4f70d86ef052599c43d2cc1603f4064736d6b26973ba8d79c08bb0c6`.
+
+[Contracts](https://github.com/fjure/agentic-trading-platform/actions/runs/47336538708) und [Research integration](https://github.com/fjure/agentic-trading-platform/actions/runs/47336539328) bestanden auf `c979305bf56237a5b3c7d2fc1ea4cc3e033d7ef8`. Der Merge `48bd1766abe4a342913dc533c9ff4b7da5db3896` übernahm denselben geprüften Git-Baum nach main.

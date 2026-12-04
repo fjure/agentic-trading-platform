@@ -49,6 +49,6 @@ Eigene Component-/API-/SQL-/Securityprüfungen und betroffene Regressionen mit Q
 
 ## Apply-Status
 
-Strategy Discovery lokal umgesetzt. Register, gespeicherte Research-Evidenz und getrennte Paper-Eignungsprüfung stehen für die technische Prüfung bereit. Remote-CI und Integration sind offen. Die menschliche Abnahme findet in IEF-09 statt.
+Strategy Discovery technisch abgeschlossen und mit Merge `48bd1766abe4a342913dc533c9ff4b7da5db3896` in main integriert. [Contracts](https://github.com/fjure/agentic-trading-platform/actions/runs/47336538708) und [Research integration](https://github.com/fjure/agentic-trading-platform/actions/runs/47336539328) bestanden auf `c979305bf56237a5b3c7d2fc1ea4cc3e033d7ef8`. Die menschliche Abnahme findet in IEF-09 statt.
 
 Prüfevidenz, konkreter Dependencyblocker und Wiederanlauf: `docs/evidence/ief-apply-status.md`. Keine Änderung normativer Anforderungen oder Abnahmeschwellen. Issue und Taskcheckbox bleiben bis zur vollständigen Definition of Done offen.
