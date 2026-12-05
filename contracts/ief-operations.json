@@ -191,6 +191,22 @@
     ],
     "contractValidation": "scripts/validate-contracts.py; scripts/check-angular-client.ps1"
   },
+  "getPaperLimitPreviewBasis": {
+    "path": "/api/v1/paper/order-preview-basis/{symbol}",
+    "method": "get",
+    "implementationPackage": "IEF-07",
+    "contractPackage": "IEF-07",
+    "routeParityGate": "IEF-09",
+    "requirementIds": [
+      "IEF-G01",
+      "IEF-G02"
+    ],
+    "plannedRuntimeTestIds": [
+      "IEF-T-G01",
+      "IEF-T-G07"
+    ],
+    "contractValidation": "scripts/validate-contracts.py; scripts/check-angular-client.ps1"
+  },
   "createPaperLimitPreview": {
     "path": "/api/v1/paper/order-previews",
     "method": "post",

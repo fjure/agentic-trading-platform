@@ -1,0 +1,20 @@
+.guided { max-width: 62rem; margin-inline: auto; padding: clamp(1rem, 3vw, 2rem); overflow-wrap: anywhere; }
+header, section { margin-block-end: 1.5rem; }
+.scope { color: var(--atl-secondary); font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem; margin-block: 1rem; }
+.notice { padding: .8rem 1rem; border-inline-start: .25rem solid var(--atl-text); background: var(--atl-surface); }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .6rem 1rem; }
+dt { font-weight: 650; }
+dd { margin: 0; overflow-wrap: anywhere; }
+fieldset { display: grid; justify-items: start; gap: .65rem; min-inline-size: 0; border: 1px solid var(--atl-border); border-radius: .5rem; }
+input:not([type=checkbox]), select { font: inherit; max-inline-size: 100%; padding: .4rem; }
+details { margin-block: .8rem; }
+.guided .mat-mdc-button-base {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  block-size: auto;
+  min-block-size: 44px;
+  white-space: normal;
+  text-align: center;
+  padding-block: .35rem;
+}

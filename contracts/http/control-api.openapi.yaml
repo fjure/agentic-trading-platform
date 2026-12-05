@@ -11751,6 +11751,117 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/InvestmentProblemV1'
+  /api/v1/paper/order-preview-basis/{symbol}:
+    get:
+      tags:
+      - Paper
+      operationId: getPaperLimitPreviewBasis
+      summary: Gespeicherte Proofbasis für eine Paper-LIMIT-Vorschau lesen
+      description: Aktuelle authentifizierte Sitzung und derselbe autorisierte Paperkontokontext sind erforderlich.
+        Liest ausschließlich gespeicherte Versions- und Evidenzbindungen des unterstützten Symbols. Kein Broker-/Provider-I/O,
+        keine Quoteaktualisierung, keine Reservation und keine Handelsaktivierung. AVAILABLE erlaubt nur die Vorbereitung;
+        Preview und Commit prüfen ihre eigenen aktuellen Gates erneut.
+      x-ief-requirements:
+      - IEF-G01
+      - IEF-G02
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/PaperSymbol'
+      responses:
+        '200':
+          description: Begrenzte gespeicherte Proofbasis oder ausdrücklich begründete Unverfügbarkeit.
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaperLimitPreviewBasisV1'
+              examples:
+                available:
+                  value:
+                    schemaVersion: '1'
+                    context: ALPACA_PAPER
+                    symbol: SPY
+                    observedAt: '2026-12-05T12:00:00Z'
+                    availability: AVAILABLE
+                    reasonCodes: []
+                    basis:
+                      portfolioLedgerVersion: 7
+                      marketStateId: synthetic-paper-market-1
+                      quoteId: synthetic-paper-quote-1
+                      evidenceHash: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                      credentialGeneration: 1
+                      accountGeneration: 1
+                      policyVersion: 2
+                      profileVersion: 3
+                      budgetVersion: 4
+                      limitPolicyVersion: 5
+                      riskBudget: '100.00'
+                      validUntil: '2026-12-05T12:00:10Z'
+                unavailable:
+                  value:
+                    schemaVersion: '1'
+                    context: ALPACA_PAPER
+                    symbol: SPY
+                    observedAt: '2026-12-05T12:00:00Z'
+                    availability: UNAVAILABLE
+                    reasonCodes:
+                    - LEDGER_NOT_PREPARED
+                    basis: null
+        '401':
+          description: Rejected without disclosing foreign resources.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+        '403':
+          description: Rejected without disclosing foreign resources.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+        '404':
+          description: Rejected without disclosing foreign resources.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+        '409':
+          description: Rejected without disclosing foreign resources.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+        '422':
+          description: Rejected without disclosing foreign resources.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+        '429':
+          description: Rejected without disclosing foreign resources.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+        '503':
+          description: Rejected without disclosing foreign resources.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/InvestmentProblemV1'
+      x-ief-tests:
+      - IEF-T-G01
+      - IEF-T-G03
+      - IEF-T-G06
   /api/v1/paper/order-previews:
     post:
       tags:
@@ -32843,3 +32954,166 @@ components:
       type: string
       pattern: ^(0|[1-9][0-9]{0,19})(\.[0-9]{1,18})?$
       example: '123.45'
+    PaperLimitPreviewProofBasisV1:
+      type: object
+      additionalProperties: false
+      required:
+      - portfolioLedgerVersion
+      - marketStateId
+      - quoteId
+      - evidenceHash
+      - credentialGeneration
+      - accountGeneration
+      - policyVersion
+      - profileVersion
+      - budgetVersion
+      - limitPolicyVersion
+      - riskBudget
+      - validUntil
+      properties:
+        portfolioLedgerVersion:
+          $ref: '#/components/schemas/AgentRevision'
+        marketStateId:
+          $ref: '#/components/schemas/AgentOpaqueId'
+        quoteId:
+          $ref: '#/components/schemas/AgentOpaqueId'
+        evidenceHash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        credentialGeneration:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        accountGeneration:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        policyVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        profileVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        budgetVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        limitPolicyVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        riskBudget:
+          $ref: '#/components/schemas/PositiveBudget'
+        validUntil:
+          $ref: '#/components/schemas/UtcTimestamp'
+      description: Exakte gespeicherte Proof- und Versionsbindung für eine menschlich eingegebene Paper-LIMIT-Vorschau.
+        validUntil ist das früheste Ablaufdatum ihrer gespeicherten Belege. Keine Reservierung, Handelsfreigabe oder
+        Providerwirkung; Vorschau und Commit prüfen aktuelle Gates eigenständig erneut.
+    PaperLimitPreviewBasisV1:
+      type: object
+      additionalProperties: false
+      required:
+      - schemaVersion
+      - context
+      - symbol
+      - observedAt
+      - availability
+      - reasonCodes
+      - basis
+      properties:
+        schemaVersion:
+          type: string
+          enum:
+          - '1'
+        context:
+          type: string
+          enum:
+          - ALPACA_PAPER
+        symbol:
+          $ref: '#/components/schemas/PaperSymbol'
+        observedAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+        availability:
+          type: string
+          enum:
+          - AVAILABLE
+          - BLOCKED
+          - UNAVAILABLE
+        reasonCodes:
+          type: array
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/InvestmentReasonCodeV1'
+        basis:
+          anyOf:
+          - $ref: '#/components/schemas/PaperLimitPreviewProofBasisV1'
+          - type: 'null'
+      description: Akteurs- und Paperkontokontext-gebundene Leseprojektion ausschließlich gespeicherter Belege. observedAt
+        ist die Lesezeit und keine neue Quote- oder Portfoliobewertung. Fehlende oder gesperrte Belege bleiben begründet
+        unverfügbar. Kein Broker-/Provider-I/O, keine Aktivierung und keine Reservation.
+      if:
+        properties:
+          availability:
+            const: AVAILABLE
+      then:
+        properties:
+          schemaVersion:
+            type: string
+            enum:
+            - '1'
+          context:
+            type: string
+            enum:
+            - ALPACA_PAPER
+          symbol:
+            $ref: '#/components/schemas/PaperSymbol'
+          observedAt:
+            $ref: '#/components/schemas/UtcTimestamp'
+          availability:
+            type: string
+            enum:
+            - AVAILABLE
+            - BLOCKED
+            - UNAVAILABLE
+          reasonCodes:
+            type: array
+            maxItems: 0
+            items:
+              $ref: '#/components/schemas/InvestmentReasonCodeV1'
+          basis:
+            anyOf:
+            - $ref: '#/components/schemas/PaperLimitPreviewProofBasisV1'
+            - type: 'null'
+            $ref: '#/components/schemas/PaperLimitPreviewProofBasisV1'
+      else:
+        properties:
+          schemaVersion:
+            type: string
+            enum:
+            - '1'
+          context:
+            type: string
+            enum:
+            - ALPACA_PAPER
+          symbol:
+            $ref: '#/components/schemas/PaperSymbol'
+          observedAt:
+            $ref: '#/components/schemas/UtcTimestamp'
+          availability:
+            type: string
+            enum:
+            - AVAILABLE
+            - BLOCKED
+            - UNAVAILABLE
+          reasonCodes:
+            type: array
+            maxItems: 32
+            items:
+              $ref: '#/components/schemas/InvestmentReasonCodeV1'
+            minItems: 1
+          basis:
+            anyOf:
+            - $ref: '#/components/schemas/PaperLimitPreviewProofBasisV1'
+            - type: 'null'

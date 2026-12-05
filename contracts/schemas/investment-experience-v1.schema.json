@@ -4009,6 +4009,238 @@
           "PROCESSING_GRANT_INVALID",
           "PROCESSING_GRANT_REVOKED"
         ]
+      },
+      "PaperLimitPreviewProofBasisV1": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "portfolioLedgerVersion",
+          "marketStateId",
+          "quoteId",
+          "evidenceHash",
+          "credentialGeneration",
+          "accountGeneration",
+          "policyVersion",
+          "profileVersion",
+          "budgetVersion",
+          "limitPolicyVersion",
+          "riskBudget",
+          "validUntil"
+        ],
+        "properties": {
+          "portfolioLedgerVersion": {
+            "$ref": "#/components/schemas/AgentRevision"
+          },
+          "marketStateId": {
+            "$ref": "#/components/schemas/AgentOpaqueId"
+          },
+          "quoteId": {
+            "$ref": "#/components/schemas/AgentOpaqueId"
+          },
+          "evidenceHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "credentialGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "accountGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "policyVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "profileVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "budgetVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "limitPolicyVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "riskBudget": {
+            "$ref": "#/components/schemas/PositiveBudget"
+          },
+          "validUntil": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          }
+        },
+        "description": "Exakte gespeicherte Proof- und Versionsbindung für eine menschlich eingegebene Paper-LIMIT-Vorschau. validUntil ist das früheste Ablaufdatum ihrer gespeicherten Belege. Keine Reservierung, Handelsfreigabe oder Providerwirkung; Vorschau und Commit prüfen aktuelle Gates eigenständig erneut."
+      },
+      "PaperLimitPreviewBasisV1": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schemaVersion",
+          "context",
+          "symbol",
+          "observedAt",
+          "availability",
+          "reasonCodes",
+          "basis"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "string",
+            "enum": [
+              "1"
+            ]
+          },
+          "context": {
+            "type": "string",
+            "enum": [
+              "ALPACA_PAPER"
+            ]
+          },
+          "symbol": {
+            "$ref": "#/components/schemas/PaperSymbol"
+          },
+          "observedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "BLOCKED",
+              "UNAVAILABLE"
+            ]
+          },
+          "reasonCodes": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "$ref": "#/components/schemas/InvestmentReasonCodeV1"
+            }
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaperLimitPreviewProofBasisV1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "Akteurs- und Paperkontokontext-gebundene Leseprojektion ausschließlich gespeicherter Belege. observedAt ist die Lesezeit und keine neue Quote- oder Portfoliobewertung. Fehlende oder gesperrte Belege bleiben begründet unverfügbar. Kein Broker-/Provider-I/O, keine Aktivierung und keine Reservation.",
+        "if": {
+          "properties": {
+            "availability": {
+              "const": "AVAILABLE"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "schemaVersion": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "context": {
+              "type": "string",
+              "enum": [
+                "ALPACA_PAPER"
+              ]
+            },
+            "symbol": {
+              "$ref": "#/components/schemas/PaperSymbol"
+            },
+            "observedAt": {
+              "$ref": "#/components/schemas/UtcTimestamp"
+            },
+            "availability": {
+              "type": "string",
+              "enum": [
+                "AVAILABLE",
+                "BLOCKED",
+                "UNAVAILABLE"
+              ]
+            },
+            "reasonCodes": {
+              "type": "array",
+              "maxItems": 0,
+              "items": {
+                "$ref": "#/components/schemas/InvestmentReasonCodeV1"
+              }
+            },
+            "basis": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PaperLimitPreviewProofBasisV1"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "$ref": "#/components/schemas/PaperLimitPreviewProofBasisV1"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "schemaVersion": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "context": {
+              "type": "string",
+              "enum": [
+                "ALPACA_PAPER"
+              ]
+            },
+            "symbol": {
+              "$ref": "#/components/schemas/PaperSymbol"
+            },
+            "observedAt": {
+              "$ref": "#/components/schemas/UtcTimestamp"
+            },
+            "availability": {
+              "type": "string",
+              "enum": [
+                "AVAILABLE",
+                "BLOCKED",
+                "UNAVAILABLE"
+              ]
+            },
+            "reasonCodes": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "$ref": "#/components/schemas/InvestmentReasonCodeV1"
+              },
+              "minItems": 1
+            },
+            "basis": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PaperLimitPreviewProofBasisV1"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
       }
     }
   }

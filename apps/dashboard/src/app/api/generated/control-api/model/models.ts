@@ -274,6 +274,8 @@ export * from './paperFillPage';
 export * from './paperGenerationRequest';
 export * from './paperGuidedLimitOrderRequestV1';
 export * from './paperLimitOrderRequest';
+export * from './paperLimitPreviewBasisV1';
+export * from './paperLimitPreviewProofBasisV1';
 export * from './paperLimitPreviewRequestV1';
 export * from './paperLimitPreviewTermsV1';
 export * from './paperLimitPreviewV1';

@@ -1,0 +1,156 @@
+<div class="guided">
+  <header>
+    <p class="scope">Alpaca Paper · USD</p>
+    <h1 tabindex="-1">Paper-LIMIT-Anfrage vorbereiten</h1>
+    <a mat-stroked-button routerLink="/operations" fragment="alpaca-paper">Paperkontrollen / Pause / Kill</a>
+  </header>
+
+  @if (strategyLink(); as link) {
+    <p><a mat-button [routerLink]="['/strategies', link.strategyId]" [queryParams]="{ version: link.version }">Zur Strategie zurück</a></p>
+  } @else if (entry()?.origin === 'PORTFOLIO') {
+    <p><a mat-button routerLink="/portfolio" [queryParams]="{ context: 'ALPACA_PAPER' }">Zum Paper-Portfolio zurück</a></p>
+  }
+
+  @if (failure()) { <p class="notice" role="alert">{{ failure() }}</p> }
+  @if (basisReasons().length) {
+    <ul>@for (code of basisReasons(); track $index) { <li>{{ reason(code) }} ({{ code }})</li> }</ul>
+  }
+  @if (pending() === 'read') { <p role="status">Paper-Quelle wird gelesen.</p> }
+  @if (pending() === 'preview') { <p role="status">Paper-Belege werden gelesen und der Entwurf wird geprüft.</p> }
+  @if (pending() === 'send') { <p role="status">Die bestätigte Fassung wird übermittelt.</p> }
+  @if (statusLink(); as operationId) {
+    <a mat-flat-button [routerLink]="['/paper/operations', operationId]">Vorgangsstatus öffnen</a>
+  }
+
+  @if (uncertain()) {
+    <section class="notice" aria-labelledby="unknown-response">
+      <h2 id="unknown-response">Antwort zur Bestätigung fehlt</h2>
+      <p>Der Vorgang kann bereits gespeichert sein. Prüfen Sie dieselbe Anfrage mit unverändertem Schlüssel oder öffnen Sie die bestehenden Paper-Vorgänge.</p>
+      <div class="actions">
+        <button mat-flat-button type="button" [disabled]="!!pending() || !recoveryReady()" (click)="send()">Dieselbe Bestätigung erneut prüfen</button>
+        @if (!recoveryReady()) {
+          <button mat-button type="button" [disabled]="!!pending()" (click)="readRecoveryAuthority()">Paper-Quelle für Wiederaufnahme prüfen</button>
+        }
+        <a mat-button routerLink="/operations" fragment="alpaca-paper">Bestehende Paper-Vorgänge öffnen</a>
+      </div>
+    </section>
+  } @else if (entry() && !statusLink()) {
+    <div class="actions"><button mat-button type="button" [disabled]="!!pending()" (click)="reload()">Paper-Quelle aktualisieren</button></div>
+    @if (provenance(); as binding) {
+      @if (binding.origin === 'STRATEGY') {
+        <section aria-labelledby="strategy-binding">
+          <h2 id="strategy-binding">Strategiebindung</h2>
+          <p>Strategie, Bericht und aktuelle Paper-Eignung wurden bestätigt. Geben Sie Handelsrichtung, Stückzahl und Limitpreis selbst ein.</p>
+          <details>
+            <summary>Gebundene Referenzen</summary>
+            <dl>
+              <div><dt>Strategieversion</dt><dd>{{ binding.strategyId }} · {{ binding.strategyVersion }}</dd></div>
+              <div><dt>Historischer Bericht</dt><dd>{{ binding.historicalEvidence?.id }} · {{ binding.historicalEvidence?.version }}</dd></div>
+              <div><dt>Eignungsrevision</dt><dd>{{ binding.eligibility?.eligibilityId }} · {{ binding.eligibility?.revision }}</dd></div>
+              <div><dt>Eignung geprüft</dt><dd>{{ binding.eligibility?.checkedAt | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</dd></div>
+            </dl>
+          </details>
+        </section>
+      }
+    }
+    @if (snapshot(); as source) {
+      <section aria-labelledby="basis-heading">
+        <h2 id="basis-heading">Bestätigte Paper-Quelle</h2>
+        <dl>
+          <div><dt>Einrichtung</dt><dd>{{ source.status.setupState }}</dd></div>
+          <div><dt>Betrieb</dt><dd>{{ source.status.operatingState }}</dd></div>
+          <div><dt>Eintrittsgate</dt><dd>{{ source.status.entryGateOpen ? 'Offen' : 'Gesperrt' }}</dd></div>
+          <div><dt>Letzter Kontoabgleich</dt><dd>@if (source.status.reconciledAt; as at) { {{ at | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC } @else { Nicht bestätigt }</dd></div>
+          <div><dt>Gelesen</dt><dd>{{ source.observedAt | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</dd></div>
+        </dl>
+      </section>
+      @if (provenance()) {
+        <section aria-labelledby="manual-heading">
+          <h2 id="manual-heading">Manuelle Eingaben</h2>
+          <p>LIMIT · DAY · reguläre Sitzung. Der Limitpreis gilt pro Stück.</p>
+          <form [formGroup]="form" (ngSubmit)="preparePreview()">
+            <fieldset [disabled]="!!pending()">
+              <legend>Orderbedingungen</legend>
+              @if (strategyLink(); as link) {
+                <p>Gebundenes Instrument <strong>{{ link.instrument }}</strong></p>
+              } @else {
+                <label for="guided-symbol">Instrument</label>
+                <select id="guided-symbol" formControlName="symbol">
+                  <option value="">Bitte wählen</option><option value="SPY">SPY</option><option value="QQQ">QQQ</option>
+                </select>
+              }
+              <label for="guided-side">Richtung</label>
+              <select id="guided-side" formControlName="side">
+                <option value="">Bitte wählen</option><option value="BUY">Kauf</option><option value="SELL">Verkauf</option>
+              </select>
+              <label for="guided-qty">Stückzahl</label>
+              <input id="guided-qty" type="text" inputmode="decimal" formControlName="quantity" maxlength="30" aria-describedby="guided-exact">
+              <label for="guided-price">Limitpreis in USD</label>
+              <input id="guided-price" type="text" inputmode="decimal" formControlName="price" maxlength="27" aria-describedby="guided-exact">
+              <p id="guided-exact">Verwenden Sie einen Punkt als Dezimaltrennzeichen. Stückzahl bis zu neun Nachkommastellen, Limitpreis bis zu sechs.</p>
+              @if ((form.controls.quantity.touched && form.controls.quantity.invalid) || (form.controls.price.touched && form.controls.price.invalid)) {
+                <p role="status">Geben Sie eine positive Stückzahl und einen positiven Preis im angegebenen Format ein.</p>
+              }
+              <button mat-flat-button type="submit" [disabled]="form.invalid || !!pending()">Unverbindliche Vorschau prüfen</button>
+            </fieldset>
+          </form>
+        </section>
+      }
+    }
+
+    @if (preview(); as result) {
+      <section aria-labelledby="preview-heading">
+        <h2 #previewHeading id="preview-heading" tabindex="-1">Unverbindliche Risk-Vorprüfung</h2>
+        @switch (result.riskPrecheck.status) {
+          @case ('PASSED_NON_BINDING') { <p>Vorprüfung bestanden. Die verbindliche Prüfung erfolgt nach der Bestätigung.</p> }
+          @case ('BLOCKED') { <p role="status">Die Vorprüfung ist blockiert. Eine Bestätigung ist gesperrt.</p> }
+          @case ('UNAVAILABLE') { <p role="status">Die Vorprüfung war nicht möglich. Eine Bestätigung ist gesperrt.</p> }
+        }
+        @if (result.blockers.length || result.riskPrecheck.reasonCodes.length) {
+          <ul>@for (code of result.blockers; track $index) { <li>{{ reason(code) }} ({{ code }})</li> }
+              @for (code of result.riskPrecheck.reasonCodes; track $index) { <li>{{ reason(code) }} ({{ code }})</li> }</ul>
+        }
+        @if (expired()) { <p class="notice" role="status">Die Vorschau ist abgelaufen. Prüfen und bestätigen Sie eine neue Fassung.</p> }
+        <dl>
+          <div><dt>Exakte Bedingungen</dt><dd>{{ result.terms.symbol }} · {{ result.terms.side === 'BUY' ? 'Kauf' : 'Verkauf' }} · {{ result.terms.quantity }} Stück · Limit {{ result.terms.limitPrice }} USD · LIMIT / DAY / REGULAR</dd></div>
+          <div><dt>Vorprüfung um</dt><dd>{{ result.riskPrecheck.checkedAt | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</dd></div>
+          <div><dt>Vorschau gültig bis</dt><dd>{{ result.validUntil | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</dd></div>
+          <div><dt>{{ result.terms.side === 'BUY' ? 'Brutto-Kaufobergrenze' : 'Brutto-Verkaufsuntergrenze bei Ausführung' }}</dt><dd>{{ metric(result.grossNotional) }}</dd></div>
+          <div><dt>Gebührenannahme</dt><dd>{{ metric(result.feeAssumption) }}</dd></div>
+          <div><dt>Reserveannahme</dt><dd>{{ metric(result.reserveAssumption) }}</dd></div>
+          <div><dt>Risikobudget</dt><dd>{{ result.terms.riskBudget }} USD</dd></div>
+        </dl>
+        @if (result.terms.side === 'SELL') { <p>Der tatsächliche Nettoerlös bleibt bis zur Ausführung und Gebührenabrechnung offen.</p> }
+        <details>
+          <summary>Kapazität, Auswirkungen und Datenbelege</summary>
+          <dl>
+            <div><dt>Verfügbarer Cash laut Vorschau</dt><dd>{{ metric(result.availableCash) }}</dd></div>
+            <div><dt>Verfügbare Longmenge</dt><dd>{{ metric(result.availableLongQuantity) }}</dd></div>
+            <div><dt>Erwartete Cash-Auswirkung</dt><dd>{{ metric(result.cashImpact) }}</dd></div>
+            <div><dt>Erwartete Gewichtsauswirkung</dt><dd>{{ metric(result.weightImpact) }}</dd></div>
+            <div><dt>Ledger / Quote</dt><dd>{{ result.portfolioLedgerVersion }} / {{ result.quoteId }}</dd></div>
+          </dl>
+        </details>
+        <div class="actions">
+          @if (!confirmStep()) {
+            <button mat-flat-button type="button" [disabled]="!canConfirm()" (click)="openConfirmation()">Zur ausdrücklichen Bestätigung</button>
+          }
+          <button mat-button type="button" [disabled]="!!pending()" (click)="abandonPreview()">Vorschau verwerfen</button>
+        </div>
+        @if (confirmStep()) {
+          <section class="notice" aria-labelledby="confirmation-heading">
+            <h3 #confirmHeading id="confirmation-heading" tabindex="-1">Diese Paper-LIMIT-Anfrage bestätigen</h3>
+            <label>
+              <input type="checkbox" [checked]="confirmed()" [disabled]="!canConfirm()" (change)="confirmed.set($any($event.target).checked)">
+              Ich habe die konkrete Paper-Fassung geprüft.
+            </label>
+            <div class="actions">
+              <button mat-flat-button type="button" [disabled]="!canConfirm() || !confirmed()" (click)="send()">Paper-LIMIT-Anfrage absenden</button>
+              <button mat-button type="button" [disabled]="!!pending()" (click)="confirmStep.set(false); confirmed.set(false)">Zurück zur Vorschau</button>
+            </div>
+          </section>
+        }
+      </section>
+    }
+  }
+</div>

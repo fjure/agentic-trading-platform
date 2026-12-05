@@ -114,6 +114,11 @@ test('checks selected evidence explicitly and carries only validated Paper refer
   const { calls, writes } = observe(page);
   let currentProof = ELIGIBILITY;
   let reference = REPORT;
+  const snapshot = JSON.parse(readFileSync('contracts/examples/v1/paper-snapshot.valid.json', 'utf8'));
+  snapshot.status.accountGeneration = 2;
+  snapshot.profile.accountGeneration = 2;
+  snapshot.profile.policyVersion = 3;
+  await page.route('**/api/v1/paper/snapshot', route => route.fulfill({ json: snapshot }));
   await page.route('**' + API + '/' + ID + '/versions/1*', route => {
     const url = new URL(route.request().url());
     if (!url.search) return route.fulfill({ json: STRATEGY });
@@ -148,6 +153,7 @@ test('checks selected evidence explicitly and carries only validated Paper refer
   });
   await handoff.click();
   await expect(page.getByText(/wurden bestätigt/)).toBeVisible();
+  await expect(page.getByLabel('Limitpreis in USD')).toHaveValue('');
   await expect(page.getByText(/Klickbarer Prototyp/)).toHaveCount(0);
   currentProof = 'eligibility-current';
   await page.reload();

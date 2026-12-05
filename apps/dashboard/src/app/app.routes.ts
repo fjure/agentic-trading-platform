@@ -77,8 +77,10 @@ export const routes: Routes = [
     inject(Router).createUrlTree(['/prototype/strategies/trend-long-flat'], { queryParams }) },
   { path: 'strategies/:strategyId', loadComponent: strategyDiscovery, data: { screen: 'detail' }, title: 'Strategie verstehen · Agentic Trading Lab' },
   { path: 'strategies', pathMatch: 'full', loadComponent: strategyDiscovery, data: { screen: 'catalog' }, title: 'Strategien entdecken · Agentic Trading Lab' },
-  { path: 'paper/orders/new', pathMatch: 'full', loadComponent: strategyDiscovery, data: { screen: 'handoff' },
-    title: 'Paper-Strategieweg · Agentic Trading Lab' },
+  { path: 'paper/orders/new', pathMatch: 'full', title: 'Paper-LIMIT-Anfrage · Agentic Trading Lab',
+    loadComponent: () => import('./paper-workflow/guided-paper.component').then(m => m.GuidedPaperComponent) },
+  { path: 'paper/operations/:operationId', title: 'Paper-Vorgangsstatus · Agentic Trading Lab',
+    loadComponent: () => import('./paper-workflow/guided-paper-status.component').then(m => m.GuidedPaperStatusComponent) },
   ...(['local-analysis', 'tech-recovery', 'quant-example'].map(taskId => ({
     path: `tasks/${taskId}`, pathMatch: 'full' as const, redirectTo: ({ queryParams }: Pick<import('@angular/router').ActivatedRouteSnapshot, 'queryParams'>) =>
       inject(Router).createUrlTree(['/prototype/tasks', taskId], { queryParams }),

@@ -311,6 +311,8 @@ model/paperFillPage.ts
 model/paperGenerationRequest.ts
 model/paperGuidedLimitOrderRequestV1.ts
 model/paperLimitOrderRequest.ts
+model/paperLimitPreviewBasisV1.ts
+model/paperLimitPreviewProofBasisV1.ts
 model/paperLimitPreviewRequestV1.ts
 model/paperLimitPreviewTermsV1.ts
 model/paperLimitPreviewV1.ts

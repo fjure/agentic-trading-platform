@@ -15,6 +15,7 @@ from starlette.exceptions import HTTPException
 
 from packages.backtesting.jobs import BacktestError
 from services.control_api import paper_dto as dto
+from services.control_api import paper_guided_dto as guided_dto
 from services.control_api.app import _body, _trace
 from services.control_api.auth import AuthDenied
 from services.control_api.investment_strategy_evidence import HISTORY_PATH, read_strategy_evidence
@@ -61,8 +62,14 @@ class ProfileContext(Context):
     payload: dict
 
 
+class GuidedBasisContext(DTO):
+    actorId: Literal["local-operator"]
+    symbol: Literal["SPY", "QQQ"]
+    traceId: Trace
+
+
 def create_private_paper_app(commands, *, research=None, backtesting=None, readiness=None,
-                             collection=None, quant_lab=None):
+                             collection=None, quant_lab=None, guided=None):
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None, redirect_slashes=False)
 
     @app.middleware("http")
@@ -141,9 +148,56 @@ def create_private_paper_app(commands, *, research=None, backtesting=None, readi
         return await run_in_threadpool(commands.read_trace, trace_id)
 
     @app.get("/operations/{operation_id}")
-    async def operation(operation_id: str):
+    async def operation(request: Request, operation_id: str):
         identity(operation_id)
+        if guided is not None:
+            try:
+                value = await run_in_threadpool(
+                    guided.store.read_operation, request.state.actor_id, request.state.trace_id,
+                    operation_id,
+                )
+            except guided_dto.GuidedPaperError as error:
+                if error.status == 404:
+                    raise PaperCommandError(404, "OPERATION_NOT_FOUND") from error
+                raise
+            if value is not None:
+                return value
         return await run_in_threadpool(commands.read_operation, operation_id, secrets.token_hex(16))
+
+    @app.post("/guided/basis")
+    async def guided_basis(request: Request):
+        value = await _body(request, GuidedBasisContext)
+        if guided is None:
+            raise guided_dto.GuidedPaperError(503, "CAPABILITY_UNAVAILABLE")
+        return await run_in_threadpool(
+            guided.read_basis, value["actorId"], value["traceId"], value["symbol"],
+        )
+
+    async def guided_command(request, command, model):
+        body = await _body(request, ProfileContext)
+        if body["actorId"] != request.state.actor_id:
+            raise guided_dto.GuidedPaperError(403, "REQUEST_FORBIDDEN")
+        if guided is None:
+            raise guided_dto.GuidedPaperError(503, "CAPABILITY_UNAVAILABLE")
+        try:
+            payload = guided_dto.validate(model, body["payload"])
+        except ValueError as error:
+            raise guided_dto.GuidedPaperError(422, "INVALID_REQUEST") from error
+        return await run_in_threadpool(
+            command, body["actorId"], body["key"], body["traceId"], payload,
+        )
+
+    @app.post("/guided/previews")
+    async def guided_preview(request: Request):
+        return await guided_command(
+            request, guided.preview if guided else None, guided_dto.PREVIEW_REQUEST,
+        )
+
+    @app.post("/guided/confirm")
+    async def guided_confirm(request: Request):
+        return await guided_command(
+            request, guided.confirm if guided else None, guided_dto.CONFIRM_REQUEST,
+        )
 
     @app.get("/trading-profile")
     async def profile(request: Request):
@@ -251,6 +305,8 @@ def run_private_paper_api(engine):
     commands = PaperCommands(engine)
     from services.control_api.research_service import ResearchService
     from services.runtime.config import database_engine
+    from services.runtime.paper_guided import GuidedPaper
+    from services.runtime.paper_guided_store import PaperGuidedStore
 
     research_engine = database_engine("api", deployment="paper", isolated_research=True)
     from services.control_api.collection_service import CollectionPlanService
@@ -261,12 +317,15 @@ def run_private_paper_api(engine):
     )
 
     quant_lab = configured_quant_lab_service(research_engine)
+    def evidence(actor, strategy, version):
+        return read_strategy_evidence(quant_lab.storage, strategy, version, actor=actor)
+
     application = create_private_paper_app(
         commands, research=ResearchService(research_engine),
         backtesting=configured_service(research_engine),
         readiness=configured_readiness_service(research_engine),
         collection=CollectionPlanService(research_engine),
-        quant_lab=quant_lab,
+        quant_lab=quant_lab, guided=GuidedPaper(PaperGuidedStore(engine), evidence=evidence),
     )
 
     def health_loop():

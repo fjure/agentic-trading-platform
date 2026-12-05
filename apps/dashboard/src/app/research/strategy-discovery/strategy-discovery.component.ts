@@ -14,7 +14,7 @@ import type { InvestmentStrategyEvidenceV1 as Evidence } from '../../api/generat
 import type { InvestmentStrategyPageV1 as StrategyPage } from '../../api/generated/control-api/model/investmentStrategyPageV1';
 import { QuantLabStrategyId } from '../../api/generated/control-api/model/quantLabStrategyId';
 import { httpStatus } from '../../state/supervisor-api';
-import { readPaperStrategyBinding, revision, strategyIdPattern, type PaperStrategyBinding } from './strategy-link';
+import { revision, strategyIdPattern, type PaperStrategyBinding } from './strategy-link';
 
 type Failure = 'invalid' | 'conflict' | 'unavailable' | 'unauthorized' | 'offline';
 type ResultPick = { instrument: string; evidenceId: string };
@@ -143,9 +143,8 @@ export class StrategyDiscoveryComponent implements OnInit {
   private expiry?: ReturnType<typeof setTimeout>;
   private catalogue: Catalogue | null = null;
   private selection: StrategySelection | null = null;
-  private handoff: PaperStrategyBinding | null = null;
 
-  readonly screen = signal<'catalog' | 'detail' | 'handoff'>('catalog');
+  readonly screen = signal<'catalog' | 'detail'>('catalog');
   readonly page = signal<StrategyPage | null>(null);
   readonly detail = signal<Strategy | null>(null);
   readonly checked = signal<Strategy | null>(null);
@@ -216,8 +215,6 @@ export class StrategyDiscoveryComponent implements OnInit {
     const item = this.evidenceForPaper();
     return strategy && item ? this.proof(strategy, item) : null;
   });
-  readonly handoffBack = computed(() => this.handoff ?? (this.detail()
-    ? { strategyId: this.detail()!.strategyId, version: this.detail()!.version } : null));
 
   ngOnInit(): void {
     this.destroy.onDestroy(() => {
@@ -229,7 +226,6 @@ export class StrategyDiscoveryComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroy)).subscribe(([data, params, query]) => {
         this.screen.set(data['screen']);
         this.catalogue = this.screen() === 'catalog' ? readCatalog(query) : null;
-        this.handoff = this.screen() === 'handoff' ? readPaperStrategyBinding(query) : null;
         this.selection = this.screen() === 'detail' ? readSelection(params.get('strategyId'), query) : null;
         this.term.set('');
         this.filterInstrument.set('');
@@ -251,7 +247,6 @@ export class StrategyDiscoveryComponent implements OnInit {
     this.loading.set(false);
     if (this.catalogue) this.loadPage();
     else if (this.selection) this.readDetail(this.selection);
-    else if (this.handoff) this.readHandoff(this.handoff);
     else this.failure.set('invalid');
   }
 
@@ -348,25 +343,6 @@ export class StrategyDiscoveryComponent implements OnInit {
       instrument: item.instrument, evidenceId: item.resultId, evidenceVersion: item.resultVersion, reportId: item.reportId,
       eligibilityId: eligibility.eligibilityId, eligibilityRevision: eligibility.revision,
     };
-  }
-
-  private readHandoff(binding: PaperStrategyBinding): void {
-    const selection = { id: binding.strategyId, version: binding.version };
-    this.subscribe(this.api.getInvestmentStrategy(
-      selection.id, selection.version, binding.instrument, binding.evidenceId, 'body', false, DIRECT,
-    ), strategy => {
-      if (!validStrategy(strategy, selection)) { this.failure.set('unavailable'); return; }
-      this.detail.set(strategy);
-      const item = strategy.historicalEvidence?.find(value => value.resultId === binding.evidenceId);
-      const proof = item && this.proof(strategy, item);
-      if (!proof || proof.instrument !== binding.instrument || proof.eligibilityId !== binding.eligibilityId || proof.eligibilityRevision !== binding.eligibilityRevision ||
-          proof.evidenceVersion !== binding.evidenceVersion || proof.reportId !== binding.reportId) {
-        this.failure.set('conflict');
-        return;
-      }
-      this.checked.set(strategy);
-      this.expireAt(strategy.paperEligibility!.validUntil);
-    });
   }
 
   private clearCheck(): void {

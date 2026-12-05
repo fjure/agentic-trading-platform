@@ -250,6 +250,8 @@ def create_app(
         task_problem,
     )
     from services.control_api.paper_commands import PaperCommandError
+    from services.control_api.paper_guided_dto import guided_path
+    from services.control_api.paper_guided_routes import guided_problem
     from services.control_api.paper_routes import paper_problem, register_paper_routes
     from services.control_api.quant_lab_routes import (
         quant_lab_path,
@@ -263,6 +265,12 @@ def create_app(
     research_scope_key = secrets.token_bytes(32)
 
     def public_problem(request, status, code):
+        if guided_path(request.url.path):
+            origins = request.headers.getlist("origin")
+            allowed = ([], [auth.origin]) if request.method in {"GET", "HEAD"} else ([auth.origin],)
+            if status == 400 and origins not in allowed:
+                status = 403
+            return guided_problem(status, code, request.state.trace_id)
         if task_path(request.url.path):
             if status == 400 and request.headers.getlist("origin") not in ([], [auth.origin]):
                 status = 403
