@@ -123,13 +123,13 @@
         "ARP-10"
       ],
       "path": "work-packages/IEF-06.md",
-      "state": "open",
+      "state": "closed",
       "issueNumber": 112,
       "issueUrl": "https://github.com/fjure/agentic-trading-platform/issues/112",
       "issueId": 6561577273,
-      "contentHash": "e434992ef8d18dd6339d931b94c4cd3875db2af72b13bf2ab768303b0ecceae0",
-      "syncedAt": "2026-12-04T21:38:26.214975+00:00",
-      "applyStatus": "TECHNICAL_INTEGRATION_PENDING",
+      "contentHash": "e8610e8206bd3d2f04e51394528ab2fe8f61fbe0bdcbe0997c3036637ac01e55",
+      "syncedAt": "2026-12-05T11:42:08.334221+00:00",
+      "applyStatus": "TECHNICAL_COMPLETE",
       "implementationEvidence": "docs/evidence/ief-06.md"
     },
     {
@@ -534,9 +534,9 @@
     }
   },
   "ief06ReadBack": {
-    "verifiedAt": "2026-12-04T21:38:26.214975+00:00",
+    "verifiedAt": "2026-12-05T11:42:08.334221+00:00",
     "issueNumber": 112,
-    "state": "open",
+    "state": "closed",
     "nativeDependencies": {
       "blocked_by": [
         105,

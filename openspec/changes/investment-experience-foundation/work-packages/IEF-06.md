@@ -45,6 +45,6 @@ Eigene Component-/API-/SQL-/Securityprüfungen und betroffene Regressionen mit Q
 
 ## Apply-Status
 
-AI Task Center lokal umgesetzt. Aufgabenliste und Detail lesen persistierte Research-Läufe und lokale Analysen. Die Fortsetzung verwendet die gebundenen vorhandenen Research- und Abbruchpfade. Remote-CI und Integration sind offen. Die menschliche Abnahme findet in IEF-09 statt.
+AI Task Center technisch abgeschlossen und mit Merge `8e5d03d34679bf8d1a191044fed33cc4e13b521a` in main integriert. [Contracts](https://github.com/fjure/agentic-trading-platform/actions/runs/47514941516) und [Research integration](https://github.com/fjure/agentic-trading-platform/actions/runs/47514941545) bestanden auf `885d41a0f54f4c3c64de1b12e760d6547fac369e`. Die menschliche Abnahme findet in IEF-09 statt.
 
 Prüfevidenz, konkreter Dependencyblocker und Wiederanlauf: `docs/evidence/ief-apply-status.md`. Keine Änderung normativer Anforderungen oder Abnahmeschwellen. Issue und Taskcheckbox bleiben bis zur vollständigen Definition of Done offen.

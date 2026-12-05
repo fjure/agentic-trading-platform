@@ -32,3 +32,7 @@ Nach der abschließenden Transportänderung bestanden der gepinnte Angular-Produ
 Zwei isolierte Docker/PostgreSQL-Tests bestanden. Sie prüften die persistierte Trace-ID, actor- und kontextgebundene Paginierung, den Übergang von der historischen Freigabemigration zu 0064 und die exakten Intent-, Approval- und Batch-Bindungen. Der SQL-Leser für Freigabereferenzen wurde unter der vorgesehenen Research-Rolle geprüft. SHA-256 des JUnit-Nachweises `53014c0d32fe684f8a0b2ab21525c1b6efe496e85da6fb1ae61455e94fc694a0`.
 
 Ein erster lokaler Durchlauf der vollständigen Datenbanksuite endete mit 20 Erfolgen und einem Fehler beim Start des vorhandenen ressourcenbegrenzten Quant-Workers. Die gezielten PostgreSQL-Prüfungen belegen die betroffenen IEF-06-Pfade. Das vollständige Research-Gate läuft auf dem Issue-Commit separat.
+
+## GitHub-Integration
+
+[Contracts](https://github.com/fjure/agentic-trading-platform/actions/runs/47514941516) und [Research integration](https://github.com/fjure/agentic-trading-platform/actions/runs/47514941545) bestanden auf `885d41a0f54f4c3c64de1b12e760d6547fac369e`. Der Merge `8e5d03d34679bf8d1a191044fed33cc4e13b521a` übernahm denselben geprüften Git-Baum nach main.

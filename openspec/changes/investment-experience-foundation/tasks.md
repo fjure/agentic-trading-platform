@@ -24,7 +24,7 @@ Die verlinkten Work Packages enthalten Abhängigkeiten und Abnahmekriterien. Der
 
 ## 6. AI Task Center
 
-- [ ] 6.1 [IEF-06](work-packages/IEF-06.md) Runprojektion und versionierte Intentmetadaten, lokale Analysequelle aus IEF-04, actor-scoped Listen/Details, alle echten RunStates, konkrete allowedActions; vorhandene Dialog-/Ideen-/Cancel-/Approvalpfade und Budgets/Fencing wiederverwenden. Keine neue Runtime oder generischer execute. Verifikation: paketbezogene Positiv-/Negativfälle, Dokumentation und unabhängigen Review gemäß Work Package nachweisen.
+- [x] 6.1 [IEF-06](work-packages/IEF-06.md) Runprojektion und versionierte Intentmetadaten, lokale Analysequelle aus IEF-04, actor-scoped Listen/Details, alle echten RunStates, konkrete allowedActions; vorhandene Dialog-/Ideen-/Cancel-/Approvalpfade und Budgets/Fencing wiederverwenden. Keine neue Runtime oder generischer execute. Verifikation: paketbezogene Positiv-/Negativfälle, Dokumentation und unabhängigen Review gemäß Work Package nachweisen.
 
 ## 7. Guided Paper Order
 
