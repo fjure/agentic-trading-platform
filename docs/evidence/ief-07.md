@@ -29,3 +29,9 @@ OpenAPI und Schemaspiegel wurden validiert. Der semantische Diff meldete keine B
 Der abschließende isolierte Docker-Lauf mit gepinntem Testzeitgeber prüfte die HTTP-zu-Fill-Kette und die bestehende Wiederaufnahme nach einem ACK-Abbruch. Beide Tests bestanden. SHA-256 des JUnit-Nachweises `b884a17930430a990725f26f5737bfe56e8efdcfc643b432aa2a4151702cd006`.
 
 Der erste Remote-Contract-Lauf fand eine fehlende Zuordnung der beiden neuen Prüfbasis-Schemas zum Experience-Spiegel. Die Korrektur benennt diese beiden Schemas ausdrücklich und erhält den gepinnten Fingerabdruck der bestehenden Paper- und Quant-Verträge. Der betroffene Folgelauf bestand mit 468 Tests.
+
+## GitHub-Integration
+
+Die vollständige lokale Contract-Suite des korrigierten Stands bestand mit 2.524 Tests.
+
+[Contracts](https://github.com/fjure/agentic-trading-platform/actions/runs/47554272942) und [Research integration](https://github.com/fjure/agentic-trading-platform/actions/runs/47554272933) bestanden auf `552a07e991ec59bba1dccdb12f287f951eb5cb6c`. Der Merge `3ad9964a0903c4e1d130bd2bc3a9a9fa353d0243` übernahm denselben geprüften Git-Baum nach main.

@@ -28,7 +28,7 @@ Die verlinkten Work Packages enthalten Abhängigkeiten und Abnahmekriterien. Der
 
 ## 7. Guided Paper Order
 
-- [ ] 7.1 [IEF-07](work-packages/IEF-07.md) Gebundene additive Preview und Einmalcommit in bestehenden Human-Anforderungspfad, exakte LIMIT/DAY/REGULAR Terms, fehlende obligatorische Gategrundlagen blockieren; optionale unbekannte Gewichte bleiben unverfügbar, getrennte Bestätigung/Operation/Order/Fill/Reconciliationansichten. BUY Nachkaufsperre und bestehende Gates bleiben erhalten. Verifikation: paketbezogene Positiv-/Negativfälle, Dokumentation und unabhängigen Review gemäß Work Package nachweisen. Strategieübergang, Risk-Vorprüfung und sichere Recovery gemäß IEF-T-G06–G08 prüfen.
+- [x] 7.1 [IEF-07](work-packages/IEF-07.md) Gebundene additive Preview und Einmalcommit in bestehenden Human-Anforderungspfad, exakte LIMIT/DAY/REGULAR Terms, fehlende obligatorische Gategrundlagen blockieren; optionale unbekannte Gewichte bleiben unverfügbar, getrennte Bestätigung/Operation/Order/Fill/Reconciliationansichten. BUY Nachkaufsperre und bestehende Gates bleiben erhalten. Verifikation: paketbezogene Positiv-/Negativfälle, Dokumentation und unabhängigen Review gemäß Work Package nachweisen. Strategieübergang, Risk-Vorprüfung und sichere Recovery gemäß IEF-T-G06–G08 prüfen.
 
 ## 8. Personal Cockpit und Activity Timeline
 

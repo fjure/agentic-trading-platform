@@ -49,6 +49,6 @@ Eigene Component-/API-/SQL-/Securityprüfungen und betroffene Regressionen mit Q
 
 ## Apply-Status
 
-Guided Paper Order lokal umgesetzt. Gespeicherte Prüfbasis, Risk-Vorschau, einmalige Bestätigung und Status verwenden die vorhandene menschliche Paper-Kette. Remote-CI und Integration sind offen. Die menschliche Abnahme findet in IEF-09 statt.
+Guided Paper Order technisch abgeschlossen und mit Merge `3ad9964a0903c4e1d130bd2bc3a9a9fa353d0243` in main integriert. [Contracts](https://github.com/fjure/agentic-trading-platform/actions/runs/47554272942) und [Research integration](https://github.com/fjure/agentic-trading-platform/actions/runs/47554272933) bestanden auf `552a07e991ec59bba1dccdb12f287f951eb5cb6c`. Die menschliche Abnahme findet in IEF-09 statt.
 
 Prüfevidenz, konkreter Dependencyblocker und Wiederanlauf: `docs/evidence/ief-apply-status.md`. Keine Änderung normativer Anforderungen oder Abnahmeschwellen. Issue und Taskcheckbox bleiben bis zur vollständigen Definition of Done offen.
