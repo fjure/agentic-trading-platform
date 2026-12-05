@@ -10,6 +10,7 @@ from pathlib import Path
 
 MARKER = "PASS: public human Paper LIMIT provenance and shared financial chain"
 RECLAIM_MARKER = "PASS: human ACK crash pause rotation and genuine lease recovery"
+GUIDED_MARKER = "PASS: guided Paper preview, atomic HTTP confirmation, synthetic fill and audit"
 
 
 def test_paper_human_order_http_sql_chain():
@@ -20,7 +21,12 @@ def test_paper_human_ack_crash_reclaim():
     run_host(RECLAIM_MARKER, ("reclaim",))
 
 
+def test_paper_guided_http_sql_fill_chain():
+    run_host(GUIDED_MARKER, ("guided",))
+
+
 def run_host(marker, arguments=()):
+    import os
     import time
     from datetime import UTC, datetime
 
@@ -29,9 +35,10 @@ def run_host(marker, arguments=()):
     from tests.integration.test_paper_provision import host
 
     now = datetime.now(UTC)
-    if now.weekday() >= 5:
+    isolated_clock = os.environ.get("PAPER_INTEGRATION_TEST_CLOCK") == "1"
+    if not isolated_clock and now.weekday() >= 5:
         pytest.skip("Positive real-clock equity chain requires a weekday")
-    if (now.minute % 15) * 60 + now.second >= 45:
+    if not isolated_clock and (now.minute % 15) * 60 + now.second >= 45:
         print("Waiting for genuine next UTC quarter +5s human-order freshness window")
         deadline = time.monotonic() + 905
         while time.monotonic() < deadline:
@@ -47,6 +54,7 @@ def run_host(marker, arguments=()):
             marker,
             support_paths=(Path(__file__).with_name("test_paper_lifecycle.py"),),
             guest_args=arguments,
+            mount_contracts=arguments == ("guided",),
         )
         == marker
     )
@@ -81,6 +89,8 @@ def guest():
     from services.runtime.config import RuntimeConfig
     from services.runtime.paper_api import create_private_paper_app
     from services.runtime.paper_coordinator import PaperRuntimeCoordinator
+    from services.runtime.paper_guided import GuidedPaper
+    from services.runtime.paper_guided_store import PaperGuidedStore
     from services.setup.store import ProviderStore
     from services.worker.market_state import PaperMarketConfig
 
@@ -308,7 +318,9 @@ def guest():
             raise command_errors.pop()
         return result
 
-    private_api = create_private_paper_app(f.api)
+    guided_mode = sys.argv[-1:] == ["guided"]
+    guided = GuidedPaper(PaperGuidedStore(f.engines["api"]), evidence=None) if guided_mode else None
+    private_api = create_private_paper_app(f.api, guided=guided)
     relayed, public_values = [], []
 
     def relay(request):
@@ -612,6 +624,70 @@ def guest():
             if sys.argv[-1:] == ["reclaim"]:
                 reclaim_after_ack_crash()
                 print(RECLAIM_MARKER)
+                return
+            if guided_mode:
+                assert coordinator.recovery_tick() == "READY"
+                boundary = (len(credential_reads), len(f.http_calls), len(submitted))
+                basis_response = request("GET", "/api/v1/paper/order-preview-basis/SPY")
+                assert (
+                    basis_response.status_code == 200
+                    and basis_response.json()["availability"] == "AVAILABLE"
+                ), basis_response.json()
+                basis = basis_response.json()["basis"]
+                body = limit(expiresAt=basis["validUntil"])
+                preview_body = {
+                    "terms": {k: v for k, v in body.items() if k != "confirmation"},
+                    "provenance": {"origin": "PORTFOLIO"},
+                    **{
+                        k: basis[k]
+                        for k in (
+                            "portfolioLedgerVersion",
+                            "marketStateId",
+                            "quoteId",
+                            "evidenceHash",
+                        )
+                    },
+                }
+                created = request(
+                    "POST", "/api/v1/paper/order-previews", preview_body, "human-guided-preview-001"
+                )
+                assert created.status_code == 201, created.json()
+                preview = created.json()
+                assert preview["riskPrecheck"]["status"] == "PASSED_NON_BINDING", preview
+                assert preview["weightImpact"]["value"] is None
+                confirm = {
+                    "previewId": preview["previewId"],
+                    "requestHash": preview["requestHash"],
+                    "expectedPreviewVersion": preview["version"],
+                    "accountGeneration": preview["accountGeneration"],
+                    "confirmation": "PLACE_PAPER_LIMIT",
+                }
+                endpoint = "/api/v1/paper/guided-order-requests"
+                accepted = request("POST", endpoint, confirm, "human-guided-confirm-001")
+                assert accepted.status_code == 202, accepted.json()
+                assert (
+                    request("POST", endpoint, confirm, "human-guided-confirm-001").json()
+                    == accepted.json()
+                )
+                second = request("POST", endpoint, confirm, "human-guided-confirm-002")
+                assert second.status_code == 409 and second.json()["code"] == "PREVIEW_CONSUMED"
+                assert boundary == (len(credential_reads), len(f.http_calls), len(submitted))
+                tick()
+                receipt = accepted.json()
+                result = operation(receipt["operationId"])
+                assert result["status"] == "SUCCEEDED" and len(submitted) == 1, result
+                provenance(receipt, result, body)
+                fill_buy(submitted[0]["client_order_id"])
+                assert coordinator.recovery_tick() == "READY"
+                fill_page = request("GET", "/api/v1/paper/fills")
+                assert fill_page.status_code == 200
+                assert any(row["orderId"] == result["orderId"] for row in fill_page.json()["items"])
+                verification = request("GET", "/api/v1/paper/traces/" + result["traceId"])
+                assert (
+                    verification.status_code == 200
+                    and verification.json()["traceId"] == result["traceId"]
+                )
+                print(GUIDED_MARKER)
                 return
             for index, (changes, error) in enumerate(
                 (

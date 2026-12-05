@@ -77,6 +77,11 @@
         }
       </dl>
       <p>Offene Verpflichtungen sind in diesem Bestand nicht bestätigt.</p>
+      @if (portfolio.contextReference.context === 'ALPACA_PAPER') {
+        <a mat-stroked-button routerLink="/paper/orders/new" [queryParams]="{ context: 'ALPACA_PAPER', origin: 'PORTFOLIO' }">
+          Paper-LIMIT-Anfrage aus dem Portfolio vorbereiten
+        </a>
+      }
       <a mat-stroked-button routerLink="/portfolio/insights"
         [queryParams]="{ context: portfolio.contextReference.context, demoRunId: portfolio.contextReference.demoRunId,
           snapshotId: portfolio.snapshotId, snapshotVersion: portfolio.snapshotVersion }">

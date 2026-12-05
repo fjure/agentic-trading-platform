@@ -1,0 +1,76 @@
+<div class="guided">
+  <header>
+    <p class="scope">Alpaca Paper · USD</p>
+    <h1 tabindex="-1">Status der Paper-LIMIT-Anfrage</h1>
+    <div class="actions">
+      <a mat-stroked-button routerLink="/operations" fragment="alpaca-paper">Paperkontrollen / Pause / Kill</a>
+      @if (operationId()) { <button mat-button type="button" [disabled]="loading()" (click)="reload()">Diesen Vorgang aktualisieren</button> }
+    </div>
+  </header>
+  @if (loading()) { <p role="status">Gebundener Paper-Status wird gelesen.</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (detailError()) { <p role="alert">{{ detailError() }}</p> }
+  @if (operation(); as item) {
+    <section aria-labelledby="paper-operation">
+      <h2 id="paper-operation">Anforderung</h2>
+      <dl>
+        <div><dt>Vorgang</dt><dd>{{ item.operationId }}</dd></div>
+        <div><dt>Status</dt><dd>{{ operationStates[item.status] }}</dd></div>
+        <div><dt>Letzte bestätigte Beobachtung</dt><dd>{{ item.updatedAt | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</dd></div>
+        @if (item.errorCode) { <div><dt>Grund</dt><dd>{{ item.errorCode }}</dd></div> }
+      </dl>
+      <p>Der Status der Anforderung und der tatsächliche Order- und Fill-Status werden getrennt geführt.</p>
+    </section>
+    @if (unknown()) {
+      <section class="notice" aria-labelledby="unknown-order">
+        <h2 id="unknown-order">Brokerstatus ungeklärt</h2>
+        <p>Die Verpflichtung und eine mögliche Reserve bleiben gebunden. Klären Sie den bestehenden Vorgang per Statusabfrage und Kontoabgleich.</p>
+        <a mat-stroked-button routerLink="/operations" fragment="alpaca-paper">Paper-Kontoabgleich und bestehende Vorgänge öffnen</a>
+      </section>
+    }
+    <section aria-labelledby="paper-order">
+      <h2 id="paper-order">Order</h2>
+      @if (order(); as trade) {
+        <dl>
+          <div><dt>Order</dt><dd>{{ trade.orderId }}</dd></div>
+          <div><dt>Bestätigter Orderstatus</dt><dd>{{ orderStates[trade.status] }}</dd></div>
+          <div><dt>Exakte Orderbedingungen</dt><dd>{{ trade.symbol }} · {{ trade.side === 'BUY' ? 'Kauf' : 'Verkauf' }} · {{ trade.quantity }} Stück · Limit {{ trade.limitPrice }} USD</dd></div>
+          <div><dt>Ausgeführte Menge</dt><dd>{{ trade.filledQuantity }}</dd></div>
+          <div><dt>Letzte bestätigte Beobachtung</dt><dd>{{ trade.updatedAt | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</dd></div>
+        </dl>
+        <a mat-button routerLink="/operations" fragment="alpaca-paper">Order im bestehenden Paperbetrieb verwalten</a>
+      } @else {
+        <p>{{ item.orderId ? 'Die verknüpfte Order wurde noch nicht in den gelesenen Seiten gefunden.' : 'Eine verknüpfte Order wurde noch nicht bestätigt.' }}</p>
+        @if (orderCursor(); as cursor) { <button mat-button type="button" [disabled]="loading()" (click)="more('order', cursor)">Weitere Orderbelege lesen</button> }
+      }
+    </section>
+    <section aria-labelledby="paper-fills">
+      <h2 id="paper-fills">Bestätigte Ausführungen</h2>
+      @if (fills().length) {
+        <ul>@for (fill of fills(); track fill.fillId) {
+          <li>{{ fill.quantity }} Stück zu {{ fill.price }} USD · {{ fill.occurredAt | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</li>
+        }</ul>
+      } @else {
+        <p>{{ fillRead() && !fillCursor() ? 'Keine bestätigten Ausführungen im gelesenen Bestand.' : 'Ausführungen sind bisher nicht belegt.' }}</p>
+      }
+      @if (fillCursor(); as cursor) { <button mat-button type="button" [disabled]="loading()" (click)="more('fills', cursor)">Weitere Ausführungen lesen</button> }
+    </section>
+    <section aria-labelledby="paper-reconciliation">
+      <h2 id="paper-reconciliation">Kontoabgleich</h2>
+      @if (snapshot(); as source) {
+        <dl><div><dt>Abgleichstatus</dt><dd>{{ source.portfolio?.reconciliation ?? 'Nicht bestätigt' }}</dd></div>
+          <div><dt>Letzter Kontoabgleich</dt><dd>@if (source.status.reconciledAt; as at) { {{ at | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC } @else { Nicht bestätigt }</dd></div></dl>
+      } @else { <p>Der Paper-Kontoabgleich ist nicht bestätigt.</p> }
+    </section>
+    <details>
+      <summary>Prüfverlauf</summary>
+      <p>Trace {{ item.traceId }}</p>
+      @if (trace(); as history) {
+        @if (!history.complete) { <p>Begrenzter Ausschnitt des gespeicherten Verlaufs.</p> }
+        <ul>@for (event of history.items; track event.eventId) {
+          <li>{{ event.action }} · {{ event.role }} · {{ event.occurredAt | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</li>
+        }</ul>
+      }
+    </details>
+  }
+</div>

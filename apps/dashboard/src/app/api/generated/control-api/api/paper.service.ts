@@ -29,6 +29,8 @@ import { PaperGuidedLimitOrderRequestV1 } from '../model/paperGuidedLimitOrderRe
 // @ts-ignore
 import { PaperLimitOrderRequest } from '../model/paperLimitOrderRequest';
 // @ts-ignore
+import { PaperLimitPreviewBasisV1 } from '../model/paperLimitPreviewBasisV1';
+// @ts-ignore
 import { PaperLimitPreviewRequestV1 } from '../model/paperLimitPreviewRequestV1';
 // @ts-ignore
 import { PaperLimitPreviewV1 } from '../model/paperLimitPreviewV1';
@@ -48,6 +50,8 @@ import { PaperSnapshot } from '../model/paperSnapshot';
 import { PaperStartRequest } from '../model/paperStartRequest';
 // @ts-ignore
 import { PaperStatus } from '../model/paperStatus';
+// @ts-ignore
+import { PaperSymbol } from '../model/paperSymbol';
 // @ts-ignore
 import { PaperTrace } from '../model/paperTrace';
 // @ts-ignore
@@ -467,6 +471,66 @@ export class PaperService extends BaseService implements PaperServiceInterface {
             {
                 context: localVarHttpContext,
                 body: paperLimitPreviewRequestV1,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Gespeicherte Proofbasis für eine Paper-LIMIT-Vorschau lesen
+     * Aktuelle authentifizierte Sitzung und derselbe autorisierte Paperkontokontext sind erforderlich. Liest ausschließlich gespeicherte Versions- und Evidenzbindungen des unterstützten Symbols. Kein Broker-/Provider-I/O, keine Quoteaktualisierung, keine Reservation und keine Handelsaktivierung. AVAILABLE erlaubt nur die Vorbereitung; Preview und Commit prüfen ihre eigenen aktuellen Gates erneut.
+     * @endpoint get /api/v1/paper/order-preview-basis/{symbol}
+     * @param symbol 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public getPaperLimitPreviewBasis(symbol: PaperSymbol, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<PaperLimitPreviewBasisV1>;
+    public getPaperLimitPreviewBasis(symbol: PaperSymbol, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PaperLimitPreviewBasisV1>>;
+    public getPaperLimitPreviewBasis(symbol: PaperSymbol, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PaperLimitPreviewBasisV1>>;
+    public getPaperLimitPreviewBasis(symbol: PaperSymbol, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (symbol === null || symbol === undefined) {
+            throw new Error('Required parameter symbol was null or undefined when calling getPaperLimitPreviewBasis.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (LocalSession) required
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/paper/order-preview-basis/${this.configuration.encodeParam({name: "symbol", value: symbol, in: "path", style: "simple", explode: false, dataType: "PaperSymbol", dataFormat: undefined})}`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<PaperLimitPreviewBasisV1>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

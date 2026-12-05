@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1",
+  "context": "ALPACA_PAPER",
+  "symbol": "SPY",
+  "observedAt": "2026-12-05T12:00:00Z",
+  "availability": "UNAVAILABLE",
+  "reasonCodes": [
+    "LEDGER_NOT_PREPARED"
+  ],
+  "basis": null
+}

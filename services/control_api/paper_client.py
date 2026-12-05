@@ -11,6 +11,7 @@ import httpx
 from services.setup.store import generation_filename
 
 from . import paper_dto as dto
+from . import paper_guided_dto as guided
 from .investment_portfolio_paper import PaperPortfolioProjection
 from .paper_commands import ERROR_CODES, PaperCommandError
 
@@ -32,7 +33,7 @@ class PaperClient:
             raise ValueError("exact MockTransport required")
         self._transport = transport
 
-    def _request(self, method, path, value=None):
+    def _request(self, method, path, value=None, *, guided_transport=False):
         deadline = monotonic() + 15
         try:
             with httpx.Client(
@@ -55,12 +56,19 @@ class PaperClient:
                     if not isinstance(data, dict):
                         raise ValueError()
                     if response.status_code not in {200, 202}:
+                        allowed_codes = ERROR_CODES
+                        allowed_statuses = {400, 404, 409, 503}
+                        if guided_transport:
+                            allowed_codes = allowed_codes | guided.RELAY_ERROR_CODES
+                            allowed_statuses = guided.RELAY_ERROR_STATUSES
                         if (
                             set(data) != {"code"}
-                            or data["code"] not in ERROR_CODES
-                            or response.status_code not in {400, 404, 409, 503}
+                            or data["code"] not in allowed_codes
+                            or response.status_code not in allowed_statuses
                         ):
                             raise ValueError()
+                        if guided_transport and data["code"] in guided.RELAY_ERROR_CODES:
+                            raise guided.GuidedPaperError(response.status_code, data["code"])
                         raise PaperCommandError(response.status_code, data["code"])
                     return data
         except PaperCommandError:
@@ -95,6 +103,26 @@ class PaperClient:
         dto.read_query([("trace", trace_id)], private=True)
         value = self._request("GET", "/investment-portfolio?trace=" + trace_id)
         return self._projection(PaperPortfolioProjection, value)
+
+    def read_guided_basis(self, symbol, actor_id, trace_id):
+        value = self._request("POST", "/guided/basis", {
+            "symbol": symbol, "actorId": actor_id, "traceId": trace_id,
+        }, guided_transport=True)
+        return guided.validate(guided.BASIS_MODEL, value)
+
+    def preview_guided_limit(self, payload, actor_id, key, trace_id):
+        value = self._request("POST", "/guided/previews", {
+            "payload": guided.validate(guided.PREVIEW_REQUEST, payload),
+            "actorId": actor_id, "key": key, "traceId": trace_id,
+        }, guided_transport=True)
+        return guided.validate(guided.PREVIEW_MODEL, value)
+
+    def confirm_guided_limit(self, payload, actor_id, key, trace_id):
+        value = self._request("POST", "/guided/confirm", {
+            "payload": guided.validate(guided.CONFIRM_REQUEST, payload),
+            "actorId": actor_id, "key": key, "traceId": trace_id,
+        }, guided_transport=True)
+        return self._projection(dto.Operation, value)
 
     def _read_page(self, resource, model, limit, cursor, trace_id):
         from urllib.parse import urlencode

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1",
+  "context": "ALPACA_PAPER",
+  "symbol": "SPY",
+  "observedAt": "2026-12-05T12:00:00Z",
+  "availability": "AVAILABLE",
+  "reasonCodes": [],
+  "basis": {
+    "portfolioLedgerVersion": 7,
+    "marketStateId": "synthetic-paper-market-1",
+    "quoteId": "synthetic-paper-quote-1",
+    "evidenceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "credentialGeneration": 1,
+    "accountGeneration": 1,
+    "policyVersion": 2,
+    "profileVersion": 3,
+    "budgetVersion": 4,
+    "limitPolicyVersion": 5,
+    "riskBudget": "100.00",
+    "validUntil": "2026-12-05T12:00:10Z"
+  }
+}

@@ -15,20 +15,12 @@
         }
       </header>
     }
-    @case ('handoff') {
-      <header class="intro">
-        <h1 tabindex="-1">Paper-Strategieweg</h1>
-      </header>
-    }
   }
 
   @if (loading()) { <p role="status">Die bestätigte Quelle wird geladen …</p> }
   @if (failure(); as problem) {
     <section class="notice" role="alert">
       <p>{{ failureText[problem] }}</p>
-      @if (screen() === 'handoff') {
-        <p>Der Paper-Übergang bleibt gesperrt. Prüfen Sie die Evidenz und Eignung erneut.</p>
-      }
       @if (problem === 'unauthorized') {
         <a mat-stroked-button routerLink="/operations">Zur lokalen Anmeldung</a>
       } @else if (problem !== 'invalid') {
@@ -208,18 +200,6 @@
     }
   }
 
-  @if (screen() === 'handoff') {
-    @if (checked() && !expired()) {
-      <p role="status">Strategieversion, Instrument, historische Evidenz und aktuelle Eignung wurden bestätigt. Der manuelle Vorschauweg wartet auf IEF-07.</p>
-    } @else if (expired()) {
-      <p role="alert">Der Eignungsbeleg ist abgelaufen. Paper bleibt gesperrt.</p>
-    }
-    @if (handoffBack(); as binding) {
-      <a mat-stroked-button [routerLink]="['/strategies', binding.strategyId]" [queryParams]="{ version: binding.version }">Zur Strategie zurück</a>
-    } @else {
-      <a mat-stroked-button routerLink="/strategies">Zurück zu Strategien</a>
-    }
-  }
 </section>
 
 <ng-template #evidenceCard let-row>

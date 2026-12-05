@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from services.control_api import paper_dto as dto
 from services.control_api.auth import AuthDenied
 from services.control_api.paper_commands import ERROR_CODES, PaperCommandError
+from services.control_api.paper_guided_routes import register_guided_paper_routes
 
 
 def paper_problem(status, code, trace_id):
@@ -32,6 +33,8 @@ def paper_problem(status, code, trace_id):
 
 def register_paper_routes(app, *, paper, body_reader, key_reader):
     """Caller middleware authenticates and installs actor_id/trace_id on request.state."""
+
+    register_guided_paper_routes(app, paper=paper, body_reader=body_reader, key_reader=key_reader)
 
     async def execute(request, method, *args):
         try:

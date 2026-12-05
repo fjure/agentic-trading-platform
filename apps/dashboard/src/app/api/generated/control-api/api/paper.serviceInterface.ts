@@ -17,6 +17,7 @@ import { PaperControlRequest } from '../model/models';
 import { PaperFillPage } from '../model/models';
 import { PaperGuidedLimitOrderRequestV1 } from '../model/models';
 import { PaperLimitOrderRequest } from '../model/models';
+import { PaperLimitPreviewBasisV1 } from '../model/models';
 import { PaperLimitPreviewRequestV1 } from '../model/models';
 import { PaperLimitPreviewV1 } from '../model/models';
 import { PaperOperation } from '../model/models';
@@ -27,6 +28,7 @@ import { PaperProblem } from '../model/models';
 import { PaperSnapshot } from '../model/models';
 import { PaperStartRequest } from '../model/models';
 import { PaperStatus } from '../model/models';
+import { PaperSymbol } from '../model/models';
 import { PaperTrace } from '../model/models';
 import { PaperTradingProfile } from '../model/models';
 import { PaperTradingProfileUpdateRequest } from '../model/models';
@@ -89,6 +91,14 @@ export interface PaperServiceInterface {
      * @param paperLimitPreviewRequestV1 
      */
     createPaperLimitPreview(idempotencyKey: string, paperLimitPreviewRequestV1: PaperLimitPreviewRequestV1, extraHttpRequestParams?: any): Observable<PaperLimitPreviewV1>;
+
+    /**
+     * Gespeicherte Proofbasis für eine Paper-LIMIT-Vorschau lesen
+     * Aktuelle authentifizierte Sitzung und derselbe autorisierte Paperkontokontext sind erforderlich. Liest ausschließlich gespeicherte Versions- und Evidenzbindungen des unterstützten Symbols. Kein Broker-/Provider-I/O, keine Quoteaktualisierung, keine Reservation und keine Handelsaktivierung. AVAILABLE erlaubt nur die Vorbereitung; Preview und Commit prüfen ihre eigenen aktuellen Gates erneut.
+     * @endpoint get /api/v1/paper/order-preview-basis/{symbol}
+     * @param symbol 
+     */
+    getPaperLimitPreviewBasis(symbol: PaperSymbol, extraHttpRequestParams?: any): Observable<PaperLimitPreviewBasisV1>;
 
     /**
      * Read the actual durable command outcome
