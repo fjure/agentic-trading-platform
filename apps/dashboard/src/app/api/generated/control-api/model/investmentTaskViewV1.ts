@@ -9,9 +9,15 @@
  */
 import { InvestmentAllowedActionV1 } from './investmentAllowedActionV1';
 import { InvestmentBoundedProgressV1 } from './investmentBoundedProgressV1';
+import { InvestmentTaskContextReferenceV1 } from './investmentTaskContextReferenceV1';
 import { InvestmentSourceReferenceV1 } from './investmentSourceReferenceV1';
+import { AgentRunLimitsV1 } from './agentRunLimitsV1';
 import { InvestmentReasonCodeV1 } from './investmentReasonCodeV1';
 import { InvestmentBudgetSummaryV1 } from './investmentBudgetSummaryV1';
+import { InvestmentTaskActionV1 } from './investmentTaskActionV1';
+import { AgentModelBindingV1 } from './agentModelBindingV1';
+import { AgentRunReasonV1 } from './agentRunReasonV1';
+import { AgentToolBindingV1 } from './agentToolBindingV1';
 
 
 export interface InvestmentTaskViewV1 { 
@@ -40,6 +46,20 @@ export interface InvestmentTaskViewV1 {
     reportReferences: Array<InvestmentSourceReferenceV1>;
     allowedActions: Array<InvestmentAllowedActionV1>;
     capabilityAvailability: InvestmentTaskViewV1.CapabilityAvailabilityEnum;
+    contextReference?: InvestmentTaskContextReferenceV1;
+    observedAt?: string;
+    intentVersion?: number;
+    statusVersion?: number;
+    intentPurpose?: InvestmentTaskViewV1.IntentPurposeEnum;
+    methodVersion?: string;
+    sourceReferences?: Array<InvestmentSourceReferenceV1>;
+    modelBinding?: AgentModelBindingV1;
+    limits?: AgentRunLimitsV1;
+    providerOutcome?: InvestmentTaskViewV1.ProviderOutcomeEnum;
+    auditTraceId?: string;
+    taskActions?: Array<InvestmentTaskActionV1>;
+    runReasonCode?: AgentRunReasonV1;
+    toolAllowlist?: Array<AgentToolBindingV1>;
 }
 export namespace InvestmentTaskViewV1 {
     export const SchemaVersionEnum = {
@@ -100,6 +120,21 @@ export namespace InvestmentTaskViewV1 {
         Unavailable: 'UNAVAILABLE',
     } as const;
     export type CapabilityAvailabilityEnum = typeof CapabilityAvailabilityEnum[keyof typeof CapabilityAvailabilityEnum];
+    export const IntentPurposeEnum = {
+        HypothesisInterpretationV1: 'HYPOTHESIS_INTERPRETATION_V1',
+        ResearchMonitoringV1: 'RESEARCH_MONITORING_V1',
+        LocalPortfolioAnalysisV1: 'LOCAL_PORTFOLIO_ANALYSIS_V1',
+    } as const;
+    export type IntentPurposeEnum = typeof IntentPurposeEnum[keyof typeof IntentPurposeEnum];
+    export const ProviderOutcomeEnum = {
+        NotDispatched: 'NOT_DISPATCHED',
+        InFlight: 'IN_FLIGHT',
+        RejectedBeforeExecution: 'REJECTED_BEFORE_EXECUTION',
+        Accepted: 'ACCEPTED',
+        OutcomeUnknown: 'OUTCOME_UNKNOWN',
+        ResultUnavailable: 'RESULT_UNAVAILABLE',
+    } as const;
+    export type ProviderOutcomeEnum = typeof ProviderOutcomeEnum[keyof typeof ProviderOutcomeEnum];
 }
 
 

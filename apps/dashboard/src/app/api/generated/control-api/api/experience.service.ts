@@ -39,6 +39,8 @@ import { InvestmentStrategyPageV1 } from '../model/investmentStrategyPageV1';
 // @ts-ignore
 import { InvestmentStrategyViewV1 } from '../model/investmentStrategyViewV1';
 // @ts-ignore
+import { InvestmentTaskContextV1 } from '../model/investmentTaskContextV1';
+// @ts-ignore
 import { InvestmentTaskPageV1 } from '../model/investmentTaskPageV1';
 // @ts-ignore
 import { InvestmentTaskViewV1 } from '../model/investmentTaskViewV1';
@@ -541,20 +543,42 @@ export class ExperienceService extends BaseService implements ExperienceServiceI
 
     /**
      * getInvestmentTask
-     * IEF additive contract; runtime capability requires IEF-06. Current session and actor/context ownership are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
+     * Actor-scoped projection of existing Research runs and local analyses. Current session and actor/context ownership are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
      * @endpoint get /api/v1/experience/tasks/{taskId}
      * @param taskId 
+     * @param context 
+     * @param demoRunId 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public getInvestmentTask(taskId: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<InvestmentTaskViewV1>;
-    public getInvestmentTask(taskId: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InvestmentTaskViewV1>>;
-    public getInvestmentTask(taskId: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InvestmentTaskViewV1>>;
-    public getInvestmentTask(taskId: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public getInvestmentTask(taskId: string, context?: InvestmentTaskContextV1, demoRunId?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<InvestmentTaskViewV1>;
+    public getInvestmentTask(taskId: string, context?: InvestmentTaskContextV1, demoRunId?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InvestmentTaskViewV1>>;
+    public getInvestmentTask(taskId: string, context?: InvestmentTaskContextV1, demoRunId?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InvestmentTaskViewV1>>;
+    public getInvestmentTask(taskId: string, context?: InvestmentTaskContextV1, demoRunId?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (taskId === null || taskId === undefined) {
             throw new Error('Required parameter taskId was null or undefined when calling getInvestmentTask.');
         }
+
+        let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'context',
+            <any>context,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'demoRunId',
+            <any>demoRunId,
+            QueryParamStyle.Form,
+            true,
+        );
+
 
         let localVarHeaders = this.defaultHeaders;
 
@@ -589,6 +613,7 @@ export class ExperienceService extends BaseService implements ExperienceServiceI
         return this.httpClient.request<InvestmentTaskViewV1>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                params: localVarQueryParameters.toHttpParams(),
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
@@ -805,7 +830,7 @@ export class ExperienceService extends BaseService implements ExperienceServiceI
 
     /**
      * listInvestmentTasks
-     * IEF additive contract; runtime capability requires IEF-06. Current session and actor/context ownership are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
+     * Actor-scoped projection of existing Research runs and local analyses. Current session and actor/context ownership are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
      * @endpoint get /api/v1/experience/tasks
      * @param context 
      * @param demoRunId 
@@ -815,10 +840,10 @@ export class ExperienceService extends BaseService implements ExperienceServiceI
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public listInvestmentTasks(context: InvestmentContextV1, demoRunId?: string, limit?: number, cursor?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<InvestmentTaskPageV1>;
-    public listInvestmentTasks(context: InvestmentContextV1, demoRunId?: string, limit?: number, cursor?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InvestmentTaskPageV1>>;
-    public listInvestmentTasks(context: InvestmentContextV1, demoRunId?: string, limit?: number, cursor?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InvestmentTaskPageV1>>;
-    public listInvestmentTasks(context: InvestmentContextV1, demoRunId?: string, limit?: number, cursor?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public listInvestmentTasks(context: InvestmentTaskContextV1, demoRunId?: string, limit?: number, cursor?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<InvestmentTaskPageV1>;
+    public listInvestmentTasks(context: InvestmentTaskContextV1, demoRunId?: string, limit?: number, cursor?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InvestmentTaskPageV1>>;
+    public listInvestmentTasks(context: InvestmentTaskContextV1, demoRunId?: string, limit?: number, cursor?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InvestmentTaskPageV1>>;
+    public listInvestmentTasks(context: InvestmentTaskContextV1, demoRunId?: string, limit?: number, cursor?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (context === null || context === undefined) {
             throw new Error('Required parameter context was null or undefined when calling listInvestmentTasks.');
         }

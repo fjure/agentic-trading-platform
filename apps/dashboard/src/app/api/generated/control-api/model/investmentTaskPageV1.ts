@@ -7,7 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
-import { InvestmentContextReferenceV1 } from './investmentContextReferenceV1';
+import { InvestmentTaskContextReferenceV1 } from './investmentTaskContextReferenceV1';
 import { InvestmentTaskViewV1 } from './investmentTaskViewV1';
 
 
@@ -15,7 +15,7 @@ export interface InvestmentTaskPageV1 {
     schemaVersion: InvestmentTaskPageV1.SchemaVersionEnum;
     observedAt: string;
     snapshotId: string;
-    contextReference: InvestmentContextReferenceV1;
+    contextReference: InvestmentTaskContextReferenceV1;
     items: Array<InvestmentTaskViewV1>;
     nextCursor: string | null;
 }

@@ -22,6 +22,7 @@ import { InvestmentPreferencesV1 } from '../model/models';
 import { InvestmentProblemV1 } from '../model/models';
 import { InvestmentStrategyPageV1 } from '../model/models';
 import { InvestmentStrategyViewV1 } from '../model/models';
+import { InvestmentTaskContextV1 } from '../model/models';
 import { InvestmentTaskPageV1 } from '../model/models';
 import { InvestmentTaskViewV1 } from '../model/models';
 
@@ -92,11 +93,13 @@ export interface ExperienceServiceInterface {
 
     /**
      * getInvestmentTask
-     * IEF additive contract; runtime capability requires IEF-06. Current session and actor/context ownership are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
+     * Actor-scoped projection of existing Research runs and local analyses. Current session and actor/context ownership are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
      * @endpoint get /api/v1/experience/tasks/{taskId}
      * @param taskId 
+     * @param context 
+     * @param demoRunId 
      */
-    getInvestmentTask(taskId: string, extraHttpRequestParams?: any): Observable<InvestmentTaskViewV1>;
+    getInvestmentTask(taskId: string, context?: InvestmentTaskContextV1, demoRunId?: string, extraHttpRequestParams?: any): Observable<InvestmentTaskViewV1>;
 
     /**
      * listInvestmentActivity
@@ -122,14 +125,14 @@ export interface ExperienceServiceInterface {
 
     /**
      * listInvestmentTasks
-     * IEF additive contract; runtime capability requires IEF-06. Current session and actor/context ownership are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
+     * Actor-scoped projection of existing Research runs and local analyses. Current session and actor/context ownership are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
      * @endpoint get /api/v1/experience/tasks
      * @param context 
      * @param demoRunId 
      * @param limit 
      * @param cursor 
      */
-    listInvestmentTasks(context: InvestmentContextV1, demoRunId?: string, limit?: number, cursor?: string, extraHttpRequestParams?: any): Observable<InvestmentTaskPageV1>;
+    listInvestmentTasks(context: InvestmentTaskContextV1, demoRunId?: string, limit?: number, cursor?: string, extraHttpRequestParams?: any): Observable<InvestmentTaskPageV1>;
 
     /**
      * updateInvestmentPreferences

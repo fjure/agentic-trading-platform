@@ -1,0 +1,152 @@
+<div class="task-shell">
+  @if (listing()) {
+    <header>
+      <h1 tabindex="-1">AI-Aufgaben</h1>
+      <a mat-flat-button routerLink="/operations" [queryParams]="{researchCompose: 1}">Research-Frage stellen</a>
+    </header>
+    <nav aria-label="Aufgabenquelle">
+      <a mat-button routerLink="/tasks" [queryParams]="{context:'RESEARCH'}" [attr.aria-current]="source().context === 'RESEARCH' ? 'page' : null">Research</a>
+      <a mat-button routerLink="/tasks" [queryParams]="{context:'FAKE'}" [attr.aria-current]="source().context === 'FAKE' ? 'page' : null">Übungsportfolio</a>
+      <a mat-button routerLink="/tasks" [queryParams]="{context:'ALPACA_PAPER'}" [attr.aria-current]="source().context === 'ALPACA_PAPER' ? 'page' : null">Alpaca Paper</a>
+      @if (demoSource(); as demo) {
+        <a mat-button routerLink="/tasks" [queryParams]="demo"
+          [attr.aria-current]="source().context === 'DEMO' ? 'page' : null">Gewähltes Demo-Portfolio</a>
+      }
+    </nav>
+    <details>
+      <summary>Markt- und Newsbeobachtung</summary>
+      <p>Für laufende Markt- und Newsbeobachtung steht hier kein Agent zur Verfügung.</p>
+      <a mat-button routerLink="/portfolio">Portfolio ansehen</a>
+    </details>
+  } @else {
+    <a mat-button routerLink="/tasks" [queryParams]="source()">Zurück zu AI-Aufgaben</a>
+    <h1 tabindex="-1">{{ detail()?.title ?? 'Auftrag verstehen' }}</h1>
+  }
+
+  @if (loading()) { <p role="status">Aufgabenquelle wird gelesen.</p> }
+  @if (error(); as message) {
+    <p role="alert">{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="reload()">Erneut lesen</button>
+  }
+  @if (page(); as current) {
+    <section aria-label="Aufträge">
+      <h2>{{ contexts[source().context] }}</h2>
+      <p>Gelesen am {{ current.observedAt | date:'dd.MM.yyyy, HH:mm':'UTC' }} UTC</p>
+      @if (source().demoRunId; as demo) { <p>Demolauf {{ demo }}</p> }
+      @if (current.items.length) {
+        <label for="task-status-filter">Status filtern</label>
+        <select id="task-status-filter" [value]="filter()" (change)="filter.set($any($event.target).value)">
+          <option value="all">Alle</option><option value="decision">Entscheidungen offen</option>
+          <option value="active">Aktiv</option><option value="finished">Beendet</option>
+        </select>
+        @if (!visible().length) { <p>Auf dieser Seite passt kein Auftrag zum Filter.</p> }
+      } @else { <p>Diese Quelle enthält noch keine gespeicherten Aufträge.</p> }
+      <div class="cards">
+        @for (task of visible(); track task.taskId) {
+          <mat-card><mat-card-content>
+            <h3>{{ task.title }}</h3>
+            <p>{{ status(task) }}</p>
+            @if (task.runReasonCode; as reason) { <p>{{ reasons[reason] ?? reason }}</p> }
+            <p>Letzte bestätigte Aktivität {{ task.updatedAt | date:'dd.MM.yyyy, HH:mm':'UTC' }} UTC</p>
+            <a mat-stroked-button [routerLink]="['/tasks', task.taskId]" [queryParams]="source()">{{ openLabel(task) }}</a>
+          </mat-card-content></mat-card>
+        }
+      </div>
+      @if (current.nextCursor; as cursor) {
+        <button mat-stroked-button type="button" (click)="reload(cursor)">Weitere Aufträge laden</button>
+      }
+    </section>
+  }
+  @if (detail(); as task) {
+    <section aria-label="Auftragsstatus">
+      <h2>{{ status(task) }}</h2>
+      <p>{{ contexts[source().context] }} · Stand {{ task.updatedAt | date:'dd.MM.yyyy, HH:mm':'UTC' }} UTC</p>
+      @if (task.runReasonCode; as reason) { <p>{{ reasons[reason] ?? reason }}</p> }
+      @for (reason of task.reasonCodes; track reason) { <p>{{ reasons[reason] ?? reason }}</p> }
+      @if (task.resultAvailability === 'AVAILABLE') { <p>Ein gebundenes Ergebnis ist verfügbar.</p> }
+      @else if (task.resultAvailability === 'ABSTAINED') { <p>Der Auftrag endete mit einer Enthaltung.</p> }
+      @else { <p>Es liegt noch kein bestätigtes Ergebnis vor.</p> }
+      @if (task.providerOutcome === 'OUTCOME_UNKNOWN' || task.providerOutcome === 'IN_FLIGHT') {
+        <p role="status">Der externe Versand kann bereits erfolgt sein. Der Kostenstand kann weiterhin offen sein.</p>
+      }
+      <div class="actions">
+        @for (action of actions(); track action.action + action.id) {
+          @if (link(action); as target) {
+            <a mat-stroked-button [routerLink]="target.path" [queryParams]="target.query">
+              @switch (action.action) {
+                @case ('OPEN_ANALYSIS') { Analysebefund öffnen }
+                @case ('OPEN_DIALOGUE') { Research-Dialog öffnen }
+                @case ('OPEN_APPROVAL') { Experimentfreigabe prüfen }
+                @case ('OPEN_BATCH') { Gebundenes Experiment öffnen }
+                @case ('OPEN_REPORT') { Versionierten Bericht öffnen }
+              }
+            </a>
+          } @else if (action.action === 'CANCEL_RUN' && !cancelIntent()) {
+            <button mat-stroked-button type="button" (click)="beginCancel(action)">Auftrag abbrechen</button>
+          }
+        }
+        <button mat-button type="button" [disabled]="!!cancelIntent()" (click)="reload()">Status aktualisieren</button>
+      </div>
+      @if (cancelIntent()) {
+        <section class="confirmation" aria-label="Abbruch bestätigen">
+          <h3>Abbruch dieses Research-Auftrags bestätigen</h3>
+          <p>Ein bereits gestarteter Versand kann Kosten verursachen. Ein zugelassenes Experiment hat einen eigenen Status.</p>
+          @if (actionError(); as message) { <p role="alert">{{ message }}</p> }
+          <button mat-flat-button type="button" [disabled]="cancelling()" (click)="confirmCancel()">
+            {{ ambiguous() ? 'Denselben Abbruch erneut prüfen' : 'Abbruch bestätigen' }}
+          </button>
+          @if (!ambiguous()) { <button mat-button type="button" [disabled]="cancelling()" (click)="dismissCancel()">Zurück</button> }
+        </section>
+      }
+      <details>
+        <summary>Herkunft, Grenzen und Kosten</summary>
+        <dl>
+          <dt>Quelle</dt><dd>{{ task.sourceId }}</dd>
+          <dt>Absichtsversion</dt><dd>{{ task.intentVersion ?? 'Nicht bestätigt' }}</dd>
+          <dt>Statusversion</dt><dd>{{ task.statusVersion }}</dd>
+          @if (task.methodVersion) { <dt>Lokale Methode</dt><dd>{{ task.methodVersion }}</dd> }
+          @if (task.agentId) { <dt>Agent und Policy</dt><dd>{{ task.agentId }} v{{ task.agentVersion }} · Policy v{{ task.policyVersion }}</dd> }
+          @if (task.modelBinding; as model) { <dt>Modell</dt><dd>{{ model.modelId }} · v{{ model.modelGeneration }}</dd> }
+          @if (task.toolAllowlist?.length) {
+            <dt>Zulässige Werkzeuge</dt><dd><ul>
+              @for (tool of task.toolAllowlist; track tool.toolId) { <li>{{ tool.toolId }} · v{{ tool.toolVersion }}</li> }
+            </ul></dd>
+          }
+          @if (task.deadlineAt) { <dt>Frist</dt><dd>{{ task.deadlineAt | date:'dd.MM.yyyy, HH:mm':'UTC' }} UTC</dd> }
+          <dt>Erfasste Schritte</dt><dd>{{ task.boundedProgress.completed }}@if (task.boundedProgress.total === null) { · Gesamtumfang ungeklärt }</dd>
+          <dt>Kosten</dt><dd>
+            @switch (task.budgetSummary.costState) {
+              @case ('UNKNOWN') { Endbetrag ungeklärt }
+              @case ('NOT_INCURRED') { Keine Kosten angefallen }
+              @default { {{ task.budgetSummary.settled ?? 'Endbetrag ungeklärt' }} {{ task.budgetSummary.settled === null ? '' : task.budgetSummary.currency }} }
+            }
+          </dd>
+          @if (task.budgetSummary.reserved !== null) { <dt>Reserviert</dt><dd>{{ task.budgetSummary.reserved }} {{ task.budgetSummary.currency }}</dd> }
+          @if (task.auditTraceId) { <dt>Prüfreferenz</dt><dd>{{ task.auditTraceId }}</dd> }
+        </dl>
+      </details>
+      @if (task.runId) {
+        <details>
+          <summary>Prüfhistorie dieses Laufs</summary>
+          @if (!audit()) {
+            <button mat-stroked-button type="button" [disabled]="auditLoading()" (click)="readAudit()">Prüfhistorie lesen</button>
+          }
+          @if (auditLoading()) { <p role="status">Prüfhistorie wird gelesen.</p> }
+          @if (auditError(); as message) { <p role="alert">{{ message }}</p> }
+          @if (audit(); as history) {
+            @if (!history.items.length) { <p>Für diesen Stand wurden keine Ereignisse geliefert.</p> }
+            <ol>
+              @for (event of history.items; track event.eventId) {
+                <li>{{ event.occurredAt | date:'dd.MM.yyyy, HH:mm':'UTC' }} UTC · v{{ event.runVersion }} ·
+                  {{ event.state ?? (event.kind === 'TOOL_COMPLETED' ? 'Werkzeugschritt abgeschlossen' : event.kind) }}</li>
+              }
+            </ol>
+            @if (history.cursor; as cursor) {
+              <button mat-button type="button" [disabled]="auditLoading()" (click)="readAudit(cursor)">Weitere Ereignisse lesen</button>
+            }
+          }
+        </details>
+      }
+    </section>
+  }
+</div>

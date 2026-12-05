@@ -1944,6 +1944,73 @@
               "AVAILABLE",
               "UNAVAILABLE"
             ]
+          },
+          "contextReference": {
+            "$ref": "#/components/schemas/InvestmentTaskContextReferenceV1"
+          },
+          "observedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "intentVersion": {
+            "$ref": "#/components/schemas/AgentRevision"
+          },
+          "statusVersion": {
+            "$ref": "#/components/schemas/AgentRevision"
+          },
+          "intentPurpose": {
+            "type": "string",
+            "enum": [
+              "HYPOTHESIS_INTERPRETATION_V1",
+              "RESEARCH_MONITORING_V1",
+              "LOCAL_PORTFOLIO_ANALYSIS_V1"
+            ]
+          },
+          "methodVersion": {
+            "$ref": "#/components/schemas/AgentOpaqueId"
+          },
+          "sourceReferences": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/InvestmentSourceReferenceV1"
+            }
+          },
+          "modelBinding": {
+            "$ref": "#/components/schemas/AgentModelBindingV1"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/AgentRunLimitsV1"
+          },
+          "providerOutcome": {
+            "type": "string",
+            "enum": [
+              "NOT_DISPATCHED",
+              "IN_FLIGHT",
+              "REJECTED_BEFORE_EXECUTION",
+              "ACCEPTED",
+              "OUTCOME_UNKNOWN",
+              "RESULT_UNAVAILABLE"
+            ]
+          },
+          "auditTraceId": {
+            "$ref": "#/components/schemas/TraceId"
+          },
+          "taskActions": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/InvestmentTaskActionV1"
+            }
+          },
+          "runReasonCode": {
+            "$ref": "#/components/schemas/AgentRunReasonV1"
+          },
+          "toolAllowlist": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/AgentToolBindingV1"
+            }
           }
         }
       },
@@ -2242,7 +2309,7 @@
             "$ref": "#/components/schemas/AgentOpaqueId"
           },
           "contextReference": {
-            "$ref": "#/components/schemas/InvestmentContextReferenceV1"
+            "$ref": "#/components/schemas/InvestmentTaskContextReferenceV1"
           },
           "items": {
             "type": "array",
@@ -3769,6 +3836,179 @@
             }
           }
         }
+      },
+      "InvestmentTaskContextV1": {
+        "type": "string",
+        "enum": [
+          "DEMO",
+          "FAKE",
+          "ALPACA_PAPER",
+          "RESEARCH"
+        ]
+      },
+      "InvestmentTaskContextReferenceV1": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/InvestmentContextReferenceV1"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "context",
+              "namespace"
+            ],
+            "properties": {
+              "context": {
+                "type": "string",
+                "enum": [
+                  "RESEARCH"
+                ]
+              },
+              "namespace": {
+                "type": "string",
+                "enum": [
+                  "research"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "InvestmentTaskActionV1": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "id",
+          "version"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "OPEN_ANALYSIS",
+              "OPEN_DIALOGUE",
+              "OPEN_APPROVAL",
+              "OPEN_REPORT",
+              "OPEN_BATCH",
+              "CANCEL_RUN"
+            ]
+          },
+          "id": {
+            "$ref": "#/components/schemas/AgentOpaqueId"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentRevision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relatedId": {
+            "$ref": "#/components/schemas/AgentOpaqueId"
+          }
+        }
+      },
+      "AgentRunLimitsV1": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "maxInputTokens",
+          "maxOutputTokens",
+          "maxCost",
+          "currency",
+          "maxModelCalls",
+          "maxSteps",
+          "maxToolCalls",
+          "maxExperiments",
+          "maxParallelism",
+          "maxActiveSeconds",
+          "maxWallSeconds"
+        ],
+        "properties": {
+          "maxInputTokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "maxOutputTokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "maxCost": {
+            "$ref": "#/components/schemas/Decimal",
+            "description": "Nonnegative decimal string. Currency is carried separately."
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD"
+            ]
+          },
+          "maxModelCalls": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "maxSteps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "maxToolCalls": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "maxExperiments": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "maxParallelism": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "maxActiveSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "maxWallSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 604800
+          }
+        }
+      },
+      "AgentRunReasonV1": {
+        "type": "string",
+        "enum": [
+          "AGENT_POLICY_DENIED",
+          "LEASE_LOST",
+          "BUDGET_EXHAUSTED",
+          "IDEMPOTENCY_CONFLICT",
+          "TOOL_OUTCOME_UNKNOWN",
+          "PROVIDER_RESULT_UNAVAILABLE",
+          "PROVIDER_OUTCOME_UNKNOWN",
+          "PROVIDER_UNAVAILABLE",
+          "CAPABILITY_MISMATCH",
+          "RATE_LIMITED",
+          "APPROVAL_REQUIRED",
+          "EVIDENCE_NOT_ELIGIBLE",
+          "BACKPRESSURE",
+          "DEADLINE_EXCEEDED",
+          "CANCELLED_BY_OPERATOR",
+          "PROCESSING_GRANT_REQUIRED",
+          "PROCESSING_GRANT_INVALID",
+          "PROCESSING_GRANT_REVOKED"
+        ]
       }
     }
   }

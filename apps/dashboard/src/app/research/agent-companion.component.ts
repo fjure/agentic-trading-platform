@@ -18,6 +18,9 @@ import type {
   AgentTestabilityClass, ResearchProviderCandidateV1, ResearchProviderReadinessV1,
 } from '../api/generated/control-api/model/models';
 import { httpStatus, safeError } from '../state/supervisor-api';
+import { readResearchTaskSelection, researchTaskKeys, type ResearchTaskSelection } from '../app.routes';
+
+const TASK_CHANGED = 'Der gebundene Researchstand hat sich geändert. Öffnen Sie den Auftrag erneut unter „AI-Aufgaben“.';
 
 const RESEARCH_ERRORS: ReadonlyMap<string, string> = new Map([
   ['VERSION_CONFLICT', 'Der Researchstand wurde geändert. Lade den aktuellen Stand.'],
@@ -136,7 +139,9 @@ export class AgentCompanionComponent implements OnInit {
       this.active = false;
       clearTimeout(this.expiryTimer);
     });
-    void this.reload().then(() => this.loadProviders(false, true));
+    void this.reload().then(() => {
+      if (!this.error()) void this.loadProviders(false, true);
+    });
   }
 
   async reload(append = false): Promise<void> {
@@ -148,6 +153,10 @@ export class AgentCompanionComponent implements OnInit {
       this.cursor.set(page.nextCursor);
       if (!append) {
         const selection = new URL(window.location.href).searchParams;
+        if (researchTaskKeys.some(key => selection.has(key))) {
+          await this.openTaskSelection(readResearchTaskSelection(selection));
+          return;
+        }
         const id = selection.get('researchIdea');
         if (id) await this.loadIdea(id);
         const approval = selection.get('researchApproval');
@@ -166,13 +175,56 @@ export class AgentCompanionComponent implements OnInit {
     });
   }
 
-  private async loadIdea(id: string): Promise<void> {
+  private async openTaskSelection(selection: ResearchTaskSelection | null): Promise<void> {
+    this.selected.set(null);
+    this.dialogue.set(null);
+    this.preview.set(null);
+    this.approval.set(null);
+    this.followUp.reset();
+    this.turnKey = null;
+
+    if (!selection) {
+      this.error.set(TASK_CHANGED);
+      return;
+    }
+    const run = await firstValueFrom(this.api.getAgentRun(selection.runId).pipe(takeUntilDestroyed(this.destroy)));
+    if (!this.active) return;
+    if (run?.runId !== selection.runId || run.version !== selection.runVersion) {
+      this.error.set(TASK_CHANGED);
+      return;
+    }
+    if (selection.kind === 'dialogue') {
+      if (run.ideaId !== selection.ideaId || run.dialogueId !== selection.dialogueId ||
+          run.dialogueVersion !== selection.dialogueVersion) {
+        this.error.set(TASK_CHANGED);
+        return;
+      }
+      await this.loadIdea(selection.ideaId, selection);
+      return;
+    }
+    if (run.state !== 'WAITING_FOR_APPROVAL' || run.approvalId !== selection.approvalId) {
+      this.error.set(TASK_CHANGED);
+      return;
+    }
+    await this.readApproval(selection.approvalId, selection);
+  }
+
+  private async loadIdea(id: string, binding?: Extract<ResearchTaskSelection, { kind: 'dialogue' }>): Promise<void> {
     const idea = await firstValueFrom(this.api.getAgentIdea(id).pipe(takeUntilDestroyed(this.destroy)));
     if (!this.active) return;
+    if (binding && (idea?.id !== id || idea.dialogueId !== binding.dialogueId)) {
+      this.error.set(TASK_CHANGED);
+      return;
+    }
     const dialogue = idea.dialogueId
       ? await firstValueFrom(this.api.getAgentDialogue(idea.dialogueId).pipe(takeUntilDestroyed(this.destroy)))
       : null;
     if (!this.active) return;
+    if (binding && (dialogue?.id !== binding.dialogueId || dialogue.version !== binding.dialogueVersion ||
+        dialogue.ideaId !== id || dialogue.ideaVersion !== idea.version)) {
+      this.error.set(TASK_CHANGED);
+      return;
+    }
     if (this.selected()?.id !== id) {
       this.followUp.reset();
       this.turnKey = null;
@@ -181,7 +233,7 @@ export class AgentCompanionComponent implements OnInit {
     this.selected.set(idea);
     this.dialogue.set(dialogue);
     this.ideas.update(items => items.map(item => item.id === idea.id ? idea : item));
-    this.rememberSelection({ researchIdea: id });
+    if (!binding) this.rememberSelection({ researchIdea: id });
   }
 
   async create(): Promise<void> {
@@ -322,11 +374,16 @@ export class AgentCompanionComponent implements OnInit {
     await this.perform(() => this.readApproval(id));
   }
 
-  private async readApproval(id: string): Promise<void> {
+  private async readApproval(id: string, binding?: Extract<ResearchTaskSelection, { kind: 'approval' }>): Promise<void> {
     const approval = await firstValueFrom(this.api.getAgentQuantApproval(id).pipe(takeUntilDestroyed(this.destroy)));
     if (this.active) {
+      if (binding && (approval?.approvalId !== id || approval.state !== 'PENDING' || approval.approvalVersion !== binding.approvalVersion ||
+          approval.binding?.runId !== binding.runId || approval.binding.runVersion !== binding.runVersion)) {
+        this.error.set(TASK_CHANGED);
+        return;
+      }
       this.approval.set(approval);
-      this.rememberSelection({ researchApproval: approval.approvalId });
+      if (!binding) this.rememberSelection({ researchApproval: approval.approvalId });
       this.approvals.update(page => page && {
         ...page, items: page.items.map(item => item.approvalId === approval.approvalId ? approval : item),
       });
@@ -368,12 +425,18 @@ export class AgentCompanionComponent implements OnInit {
 
   private rememberSelection(selection: Record<string, string>): void {
     const url = new URL(window.location.href);
+    if (researchTaskKeys.some(key => url.searchParams.has(key))) {
+      url.searchParams.delete('researchIdea');
+      url.searchParams.delete('researchApproval');
+    }
+    for (const key of [...researchTaskKeys, 'researchCompose']) url.searchParams.delete(key);
     for (const [name, value] of Object.entries(selection)) url.searchParams.set(name, value);
     window.history.replaceState(window.history.state, '', url);
   }
 
   quantLink(experiment: string, batch?: string): string {
     const url = new URL(window.location.href);
+    for (const key of [...researchTaskKeys, 'researchCompose']) url.searchParams.delete(key);
     url.searchParams.set('quantExperiment', experiment);
     url.searchParams.delete('quantReport');
     if (batch) url.searchParams.set('quantBatch', batch);

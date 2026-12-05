@@ -12,6 +12,7 @@ import { AgentRunUsageV1 } from './agentRunUsageV1';
 import { AgentRunStateV1 } from './agentRunStateV1';
 import { AgentModelBindingV1 } from './agentModelBindingV1';
 import { AgentRunReasonV1 } from './agentRunReasonV1';
+import { AgentToolBindingV1 } from './agentToolBindingV1';
 
 
 /**
@@ -24,7 +25,11 @@ export interface AgentRunV1 {
     state: AgentRunStateV1;
     reasonCode?: AgentRunReasonV1;
     result?: AgentRunV1.ResultEnum;
+    /**
+     * Stable public research agent family. The persisted binding is in registeredAgentId when different.
+     */
     agentId: AgentRunV1.AgentIdEnum;
+    registeredAgentId?: AgentRunV1.RegisteredAgentIdEnum;
     agentVersion: number;
     policyVersion: number;
     modelBinding?: AgentModelBindingV1;
@@ -35,6 +40,7 @@ export interface AgentRunV1 {
     updatedAt: string;
     checkpointVersion?: number;
     dialogueId?: string;
+    dialogueVersion?: number;
     ideaId?: string;
     scheduleId?: string;
     priorRunId?: string;
@@ -42,6 +48,8 @@ export interface AgentRunV1 {
     batchId?: string;
     reportId?: string;
     limits: AgentRunLimitsV1;
+    reportVersion?: number;
+    toolAllowlist?: Array<AgentToolBindingV1>;
     usage: AgentRunUsageV1;
     providerOutcome: AgentRunV1.ProviderOutcomeEnum;
     cancellationRequestedAt?: string;
@@ -64,6 +72,10 @@ export namespace AgentRunV1 {
         QuantResearchAgentV1: 'quant-research-agent-v1',
     } as const;
     export type AgentIdEnum = typeof AgentIdEnum[keyof typeof AgentIdEnum];
+    export const RegisteredAgentIdEnum = {
+        QuantResearchProviderV1: 'quant-research-provider-v1',
+    } as const;
+    export type RegisteredAgentIdEnum = typeof RegisteredAgentIdEnum[keyof typeof RegisteredAgentIdEnum];
     export const ProviderOutcomeEnum = {
         NotDispatched: 'NOT_DISPATCHED',
         InFlight: 'IN_FLIGHT',

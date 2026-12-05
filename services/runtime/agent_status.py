@@ -165,13 +165,41 @@ class AgentReadModels:
                     text("""
                 SELECT r.run_id,r.kind,r.state,r.version,r.trace_id,r.request_hash,r.agent_binding,
                   r.created_at,r.updated_at,r.deadline_at,r.steps,r.tool_calls,r.input_ref,
-                  r.checkpoint_ref,
-                  (SELECT v.report_id FROM agent_research.report_versions v
-                   WHERE v.report_id=r.checkpoint_ref AND v.actor=r.actor LIMIT 1) AS report_id,
+                  r.checkpoint_ref, report.report_id, report.report_version,
+                  dialogue.dialogue_id, dialogue.idea_id, dialogue.dialogue_version,
+                  approval.approval_id, approval.batch_id,
                   a.calls,a.unknown,a.reported_input,a.reported_output,a.held_cost,a.confirmed_cost,
                   a.estimated_cost,a.pricing_version,a.outcome,a.unconfirmed_cost,
                   agent_research.agent_run_started(r.run_id,r.actor) AS started
                 FROM agent_research.runs r
+                LEFT JOIN LATERAL (
+                  SELECT v.report_id,v.version AS report_version
+                  FROM agent_research.report_versions v
+                  WHERE r.state='COMPLETED' AND v.report_id=r.checkpoint_ref
+                    AND v.actor=r.actor AND v.version=1
+                ) report ON true
+                LEFT JOIN LATERAL (
+                  SELECT d.dialogue_id,d.idea_id,CASE WHEN p.run_id IS NOT NULL THEN frozen.version
+                    ELSE original.version END AS dialogue_version
+                  FROM agent_research.companion_dialogues d
+                  JOIN agent_research.companion_ideas i USING(idea_id)
+                  LEFT JOIN agent_research.quant_prepare_intents p ON p.run_id=r.run_id
+                  LEFT JOIN agent_research.companion_dialogue_versions frozen
+                    ON frozen.dialogue_id=d.dialogue_id AND frozen.idea_id=d.idea_id
+                      AND p.dialogue_id=d.dialogue_id AND p.idea_id=d.idea_id
+                      AND frozen.version=p.dialogue_version AND frozen.idea_version=p.idea_version
+                  LEFT JOIN LATERAL (
+                    SELECT v.version FROM agent_research.companion_dialogue_versions v
+                    WHERE p.run_id IS NULL AND v.dialogue_id=d.dialogue_id AND v.idea_id=d.idea_id
+                      AND v.created_at<=r.created_at
+                      AND encode(sha256(convert_to(v.document->>'turn_id','UTF8')),'hex')
+                        =r.request_key_hash
+                    ORDER BY v.version LIMIT 1
+                  ) original ON true
+                  WHERE r.kind='DIALOGUE' AND d.dialogue_id=r.input_ref AND i.actor=r.actor
+                ) dialogue ON true
+                LEFT JOIN LATERAL agent_research.task_approval_reference(r.run_id,r.actor) approval
+                  ON r.state IN ('WAITING_FOR_APPROVAL','WAITING_FOR_BATCH')
                 CROSS JOIN LATERAL (
                   SELECT count(*) FILTER (WHERE status<>'UNSENT') AS calls,
                     bool_or(status IN ('DISPATCH_AUTHORIZED','OUTCOME_UNKNOWN','RESULT_UNAVAILABLE')
@@ -246,6 +274,8 @@ class AgentReadModels:
 def _run(row):
     binding = row["agent_binding"]
     limits = binding["limits"]
+    registered_agent = binding["agent_id"]
+    provider_variant = registered_agent == "quant-research-provider-v1"
     outcome = _OUTCOMES.get(row["outcome"], "NOT_DISPATCHED")
     usage = {
         "tokenUsageState": "UNKNOWN"
@@ -276,7 +306,7 @@ def _run(row):
         "version": row["version"],
         "kind": row["kind"],
         "state": row["state"],
-        "agentId": binding["agent_id"],
+        "agentId": "quant-research-agent-v1" if provider_variant else registered_agent,
         "agentVersion": binding["version"],
         "policyVersion": binding["policy_version"],
         "requestHash": row["request_hash"],
@@ -285,12 +315,20 @@ def _run(row):
         "updatedAt": utc_string(row["updated_at"]),
         "deadlineAt": utc_string(row["deadline_at"]),
         "limits": _camel(limits),
+        "toolAllowlist": [
+            {"toolId": tool["tool_id"], "toolVersion": tool["version"]}
+            for tool in binding.get("tools", [])
+        ],
         "usage": usage,
         "providerOutcome": outcome,
     }
+    if provider_variant:
+        document["registeredAgentId"] = registered_agent
     if binding["model_binding"] is not None:
         document["modelBinding"] = _camel(binding["model_binding"])
     reason = _REASONS.get(row["state"])
+    if row["state"] == "WAITING_FOR_INPUT" and row.get("checkpoint_ref") == "PROVIDER_UNAVAILABLE":
+        reason = "PROVIDER_UNAVAILABLE"
     if row["state"] == "BLOCKED":
         reason = {
             "QUANT_VALIDATION_BUDGET": "BUDGET_EXHAUSTED",
@@ -303,7 +341,14 @@ def _run(row):
     if row["kind"] == "SCHEDULED":
         document["scheduleId"] = row["input_ref"]
     if row["report_id"] is not None:
-        document.update(reportId=row["report_id"], result="REPORT_AVAILABLE")
+        document.update(reportId=row["report_id"], reportVersion=row["report_version"],
+                        result="REPORT_AVAILABLE")
+    for wire, column in (("dialogueId", "dialogue_id"), ("ideaId", "idea_id"),
+                         ("approvalId", "approval_id"), ("batchId", "batch_id")):
+        if row.get(column) is not None:
+            document[wire] = str(row[column])
+    if row.get("dialogue_version") is not None:
+        document["dialogueVersion"] = row["dialogue_version"]
     return document
 
 

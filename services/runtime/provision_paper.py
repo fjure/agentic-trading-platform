@@ -296,6 +296,7 @@ def _dormant_privilege_manifest(revisions):
         "0061_investment_paper_read",
         "0062_investment_analyses",
         "0063_portfolio_processing",
+        "0064_investment_analysis_list",
     )
     quant_validation_revision = (
         revisions == [("0036_quant_validation_attempts",)] or apf_revision in apf_revisions

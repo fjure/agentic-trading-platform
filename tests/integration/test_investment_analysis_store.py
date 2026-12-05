@@ -119,6 +119,35 @@ def guest():
             """),
                 {"role": role},
             ).scalar_one()
+            assert not connection.execute(
+                text("""
+                SELECT has_function_privilege(:role,
+                  'investment_experience.list_recent_analyses(text,text,text,text,text,integer)',
+                  'EXECUTE')
+            """),
+                {"role": role},
+            ).scalar_one()
+    tail = document("analysis-0") | {"createdAt": "2025-12-31T12:00:00.1Z"}
+    store.create("operator-a", "analysis-key-test-4", "b" * 64, tail)
+    reference = confirmed["contextReference"]
+    first_page = store.list_recent(
+        "operator-a", context=reference["context"], demo_run_id=reference.get("demoRunId"), limit=1,
+    )
+    assert len(first_page) == 1 and first_page[0]["analysisId"] == confirmed["analysisId"]
+    assert set(first_page[0]) == {
+        "analysisId", "version", "createdAt", "contextReference", "snapshotId", "snapshotVersion",
+        "methodVersion", "traceId",
+    }
+    assert first_page[0]["traceId"] == confirmed["traceId"]
+    second_page = store.list_recent(
+        "operator-a", after=(first_page[0]["createdAt"], first_page[0]["analysisId"]), limit=1,
+    )
+    assert len(second_page) == 1 and second_page[0]["analysisId"] == tail["analysisId"]
+    assert store.list_recent("operator-missing") == []
+    assert store.list_recent("operator-a", context="DEMO", demo_run_id="unrelated") == []
+    with pytest.raises(AnalysisStoreError) as forbidden_listing:
+        InvestmentAnalysisStore(ledger).list_recent("operator-a")
+    assert forbidden_listing.value.status == 503
     with pytest.raises(DBAPIError):
         with engine.begin() as connection:
             connection.exec_driver_sql("SET LOCAL ROLE atl_agent_research")

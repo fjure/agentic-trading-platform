@@ -50,6 +50,8 @@ Optionale KI-Erklärung verwendet vorhandenen Gateway und Supervisor mit **neuer
 
 `agent-task-model.md` definiert reale Zustände und Aktionsverweise. Ergänzt werden versionierte Intent-Metadaten an bestehenden Researchquellen: Akteur, Typ, Zweck, Nutzerabsichtsrevision, Daten-/Toolallowlist, Agent-/Policy-/Modellbindungen und Ergebnisreferenzen. Fachliche Freigaben bleiben in ihren bisherigen Stores; UIlabels erzeugen keine neuen Transitions. Kein freies Taskexecute. Freie Researchanlage geht über bestehende Dialog-/Ideenbefehle; der Klick bereitet vor. IEF-04 ergänzt nur den begrenzten Erklärungszweck aus D3. Alternative universelle neue AgentTaskqueue verworfen, weil sie Budget, Fence und Approval duplizieren würde.
 
+Die Task-Liste ergänzt den eigenständigen Quellkontext `RESEARCH` und behält die bestehenden Portfoliokontexte bei. Ein gelesener Lauf zeigt seine gespeicherte Statusrevision und die belegbare Absichtsrevision. Ältere Läufe können eine unbelegte Absicht ausweisen. Navigationsverweise auf Dialog, Freigabe und Bericht führen ihre jeweilige Zielversion. Der Lauf behält eine gesonderte Statusversion für seine erneute Prüfung und für den vorhandenen Abbruchendpunkt. Der ältere Bericht bleibt an seine publizierte Version gebunden.
+
 Die Registeransicht liest die gepinnte Quant-Implementierung und getrennt davon die
 bereits gespeicherten Researchresultate des Betreibers. Der Detailvertrag ergänzt
 Evidenzstatus und begrenzte Ergebnisdaten. Vergleichsspalten benötigen denselben
