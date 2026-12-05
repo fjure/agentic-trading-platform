@@ -362,9 +362,75 @@ def guest():
             config.attributes["connection"] = connection
             command.upgrade(config, "0054_quant_prepare_handoff")
         _assert_claimed_template(owner, engines[1], ExperimentStorage(engines[2]))
+        with owner.begin() as connection:
+            config.attributes["connection"] = connection
+            command.upgrade(config, "0064_investment_analysis_list")
+        _assert_task_source_bindings(owner, engines[1])
     finally:
         for engine in reversed(engines):
             engine.dispose()
+
+
+def _assert_task_source_bindings(owner, research):
+    from services.runtime.agent_status import AgentReadModels
+
+    read = AgentReadModels(research, cursor_key=bytes(range(32)))
+    runs = RunStore(research)
+    with owner.begin() as connection:
+        prepared_id = connection.scalar(text("""
+            SELECT run_id FROM agent_research.quant_prepare_intents WHERE idea_id='template-idea'
+        """))
+        active = connection.execute(text("""
+            SELECT run_id,approval_id,batch_id FROM agent_research.quant_approvals
+            WHERE batch_id IS NOT NULL
+        """)).one()
+        connection.execute(text("""
+            INSERT INTO agent_research.companion_dialogue_versions
+              (dialogue_id,idea_id,version,previous_version,idea_version,document,
+               command_key,command_hash)
+            VALUES ('template-dialogue','template-idea',3,2,2,'{"turn_id":"stored-turn-00000001"}',
+              repeat('b',64),repeat('c',64))
+        """))
+        roles = connection.execute(text("""
+            SELECT role,has_function_privilege(
+              role,'agent_research.task_approval_reference(uuid,text)','EXECUTE') AS permitted
+            FROM unnest(ARRAY['atl_agent_research','atl_control_api','atl_backtest_worker',
+                              'atl_execution','atl_agent_quant_admission']) AS role
+        """)).all()
+    assert dict(roles) == {
+        _RESEARCH: True, "atl_control_api": False, "atl_backtest_worker": False,
+        "atl_execution": False, _ADMISSION: False,
+    }
+
+    turn_run = runs.enqueue(
+        actor=_OPERATOR, key="stored-turn-00000001", kind=RunKind.DIALOGUE,
+        input_ref="template-dialogue", trace_id=_TRACE, agent=QUANT_RESEARCH_V1,
+    )
+    unmatched = runs.enqueue(
+        actor=_OPERATOR, key="unmatched-turn-00001", kind=RunKind.DIALOGUE,
+        input_ref="template-dialogue", trace_id=_TRACE, agent=QUANT_RESEARCH_V1,
+    )
+    with owner.begin() as connection:
+        connection.execute(text("""
+            INSERT INTO agent_research.companion_dialogue_versions
+              (dialogue_id,idea_id,version,previous_version,idea_version,document,
+               command_key,command_hash)
+            VALUES ('template-dialogue','template-idea',4,3,2,'{"turn_id":"stored-turn-00000001"}',
+              repeat('d',64),repeat('e',64))
+        """))
+
+    prepared = read.runs(_OPERATOR, None, 1, run_id=prepared_id)[0][1]
+    original = read.runs(_OPERATOR, None, 1, run_id=turn_run)[0][1]
+    older = read.runs(_OPERATOR, None, 1, run_id=unmatched)[0][1]
+    active_task = read.runs(_OPERATOR, None, 1, run_id=active.run_id)[0][1]
+    assert prepared["ideaId"] == original["ideaId"] == "template-idea"
+    assert prepared["state"] == "BLOCKED" and prepared["reasonCode"] == "EVIDENCE_NOT_ELIGIBLE"
+    assert prepared["dialogueVersion"] == 2 and original["dialogueVersion"] == 3
+    assert "dialogueVersion" not in older
+    assert active_task["state"] == "WAITING_FOR_BATCH"
+    assert active_task["approvalId"] == str(active.approval_id)
+    assert active_task["batchId"] == str(active.batch_id)
+    assert read.runs("another-operator", None, 1, run_id=active.run_id) == []
 
 
 def _assert_claimed_template(owner, research, quant):
@@ -575,8 +641,6 @@ def _assert_claimed_template(owner, research, quant):
     with ThreadPoolExecutor(max_workers=2) as pool:
         assert sorted(pool.map(prepare, range(2))) == [False, True]
     assert prepare_next_quant(lab) is False
-    (_, projected), = control.read.runs(_OPERATOR, None, 1, run_id=run_id)
-    assert projected["state"] == "BLOCKED" and projected["reasonCode"] == "EVIDENCE_NOT_ELIGIBLE"
     with owner.connect() as connection:
         definition, validation, valid, reasons = connection.execute(text("""
             SELECT p.definition_id,p.validation_id,v.valid,v.body->'reasons'
@@ -601,8 +665,16 @@ if __name__ == "__main__":
         import traceback
 
         frames = traceback.extract_tb(error.__traceback__)
-        relevant = [frame for frame in frames if frame.filename.startswith("/opt/lab/")]
+        relevant = [
+            frame for frame in frames
+            if frame.filename.startswith("/opt/lab/") and "/site-packages/" not in frame.filename
+        ]
         locations = ",".join(f"{Path(item.filename).name}:{item.lineno}" for item in relevant[-5:])
-        print(f"FAIL {type(error).__name__} {getattr(error, 'code', '')} {locations}")
+        original = getattr(error, "orig", None)
+        sqlstate = getattr(original, "sqlstate", None)
+        code = sqlstate or getattr(error, "code", "")
+        diag = getattr(original, "diag", None)
+        position = getattr(diag, "statement_position", None)
+        print(f"FAIL {type(error).__name__} {code} {locations} position={position or '-'}")
         raise SystemExit(1) from None
     print(_PROOF)

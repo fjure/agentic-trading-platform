@@ -1786,7 +1786,8 @@
           "type": "string",
           "enum": [
             "quant-research-agent-v1"
-          ]
+          ],
+          "description": "Stable public research agent family. The persisted binding is in registeredAgentId when different."
         },
         "agentVersion": {
           "$ref": "#/$defs/AgentRevision"
@@ -1856,6 +1857,25 @@
         },
         "cancellationRequestedAt": {
           "$ref": "#/$defs/UtcTimestamp"
+        },
+        "dialogueVersion": {
+          "$ref": "#/$defs/AgentRevision"
+        },
+        "reportVersion": {
+          "$ref": "#/$defs/AgentRevision"
+        },
+        "toolAllowlist": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/AgentToolBindingV1"
+          }
+        },
+        "registeredAgentId": {
+          "type": "string",
+          "enum": [
+            "quant-research-provider-v1"
+          ]
         }
       }
     },

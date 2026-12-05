@@ -56,6 +56,12 @@
           </ul>
         }
       </details>
+      @if (analysis(); as saved) {
+        <a mat-stroked-button [routerLink]="['/tasks', saved.analysisId]"
+          [queryParams]="{context: saved.contextReference.context, demoRunId: saved.contextReference.demoRunId}">
+          Gespeicherten Auftrag ansehen
+        </a>
+      }
     </section>
 
     <section aria-labelledby="analysis-findings">

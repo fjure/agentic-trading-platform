@@ -3,8 +3,8 @@ import { expect, test, type Page } from '../../apps/dashboard/node_modules/@play
 const screens = [
   ['/prototype/onboarding', 'Willkommen'], ['/home', 'Mein Überblick'], ['/prototype/portfolio', 'Mein Portfolio'],
   ['/prototype/portfolio/insights', 'Portfolio verstehen'], ['/prototype/strategies', 'Strategien entdecken'],
-  ['/prototype/strategies/trend-long-flat?version=1', 'Strategie verstehen'], ['/tasks', 'AI-Aufgaben'],
-  ['/tasks/local-analysis', 'Auftrag verstehen'], ['/prototype/paper/orders/new', 'Paperanforderung vorbereiten'], ['/activity', 'Aktivität'],
+  ['/prototype/strategies/trend-long-flat?version=1', 'Strategie verstehen'], ['/prototype/tasks', 'AI-Aufgaben'],
+  ['/prototype/tasks/local-analysis', 'Auftrag verstehen'], ['/prototype/paper/orders/new', 'Paperanforderung vorbereiten'], ['/activity', 'Aktivität'],
 ];
 function recordApi(page: Page) {
   const calls: string[] = [];
@@ -26,7 +26,7 @@ test('all ten prototype screens deep link and reload without API, persistence, o
   }
   expect(calls).toEqual([]);
   expect(errors).toEqual([]);
-  for (const path of ['/prototype/strategies/local-analysis', '/tasks/trend-long-flat', '/prototype/strategies/trend-long-flat?version=2', '/prototype/portfolio?context=PAPER', '/prototype/portfolio?demoRunId=foreign', '/prototype/paper/orders/new?strategy=foreign&version=1']) {
+  for (const path of ['/prototype/strategies/local-analysis', '/prototype/tasks/trend-long-flat', '/prototype/strategies/trend-long-flat?version=2', '/prototype/portfolio?context=PAPER', '/prototype/portfolio?demoRunId=foreign', '/prototype/paper/orders/new?strategy=foreign&version=1']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: 'Objekt, Version oder Quellkontext nicht verfügbar' })).toBeVisible();
     await expect(page.getByText('1 000.00 USD', { exact: true })).toHaveCount(0);
@@ -96,7 +96,7 @@ test('J3/J5 full evidence-eligibility-plan-preview-risk-confirm-status-activity 
 
 test('J4 preserves research semantics and requires separate approximation acceptance without persisting free text', async ({ page }) => {
   const calls = recordApi(page);
-  await page.goto('/tasks/tech-recovery');
+  await page.goto('/prototype/tasks/tech-recovery');
   const question = page.getByLabel('Originalfrage (nur flüchtiger Prototypentwurf)');
   await question.fill('Synthetische geänderte Frage');
   await page.getByRole('checkbox', { name: 'Offene Fragen und Original im Beispiel bestätigen' }).check();
@@ -149,12 +149,16 @@ test('mobile nav Escape restores focus; routes focus heading; primary screens do
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/home');
   const menu = page.getByRole('button', { name: 'Menü', exact: true });
+  const drawer = page.getByRole('navigation', { name: 'Hauptnavigation', exact: true });
   await menu.click();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await expect(drawer.getByRole('link', { name: 'Mein Überblick', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(menu).toBeFocused();
   await menu.click();
-  await page.getByRole('navigation', { name: 'Hauptnavigation', exact: true }).getByRole('link', { name: 'Strategien', exact: true }).click();
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await drawer.getByRole('link', { name: 'Strategien', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Strategien entdecken', exact: true })).toBeFocused();
   for (const width of [320,360,768,1440]) {
     await page.setViewportSize({ width, height: 900 });

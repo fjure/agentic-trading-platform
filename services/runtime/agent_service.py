@@ -236,7 +236,9 @@ def create_agent_research_service(
     handlers = dict(steps or {})
     if portfolio_step is not None:
         handlers[RunKind.PORTFOLIO_EXPLANATION] = portfolio_step.run
-    local_step = handlers.get(RunKind.DIALOGUE, lambda *_: StepResult(RunState.WAITING_FOR_INPUT))
+    local_step = handlers.get(
+        RunKind.DIALOGUE, lambda *_: StepResult(RunState.WAITING_FOR_INPUT, "PROVIDER_UNAVAILABLE"),
+    )
     if model_step is not None:
         local_step = model_step.run
     journal = ToolJournal(engine)

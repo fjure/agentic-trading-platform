@@ -11479,7 +11479,7 @@ paths:
       - Experience
       operationId: listInvestmentTasks
       summary: listInvestmentTasks
-      description: IEF additive contract; runtime capability requires IEF-06. Current session and actor/context ownership
+      description: Actor-scoped projection of existing Research runs and local analyses. Current session and actor/context ownership
         are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated
         JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
       x-ief-requirements:
@@ -11492,7 +11492,7 @@ paths:
         in: query
         required: true
         schema:
-          $ref: '#/components/schemas/InvestmentContextV1'
+          $ref: '#/components/schemas/InvestmentTaskContextV1'
       - name: demoRunId
         in: query
         required: false
@@ -11575,7 +11575,7 @@ paths:
       - Experience
       operationId: getInvestmentTask
       summary: getInvestmentTask
-      description: IEF additive contract; runtime capability requires IEF-06. Current session and actor/context ownership
+      description: Actor-scoped projection of existing Research runs and local analyses. Current session and actor/context ownership
         are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated
         JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
       x-ief-requirements:
@@ -11587,6 +11587,16 @@ paths:
       - name: taskId
         in: path
         required: true
+        schema:
+          $ref: '#/components/schemas/AgentOpaqueId'
+      - name: context
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/InvestmentTaskContextV1'
+      - name: demoRunId
+        in: query
+        required: false
         schema:
           $ref: '#/components/schemas/AgentOpaqueId'
       responses:
@@ -13694,6 +13704,11 @@ components:
           type: string
           enum:
           - quant-research-agent-v1
+          description: Stable public research agent family. The persisted binding is in registeredAgentId when different.
+        registeredAgentId:
+          type: string
+          enum:
+          - quant-research-provider-v1
         agentVersion:
           $ref: '#/components/schemas/AgentRevision'
         policyVersion:
@@ -13715,6 +13730,8 @@ components:
           $ref: '#/components/schemas/AgentRevision'
         dialogueId:
           $ref: '#/components/schemas/AgentOpaqueId'
+        dialogueVersion:
+          $ref: '#/components/schemas/AgentRevision'
         ideaId:
           $ref: '#/components/schemas/AgentOpaqueId'
         scheduleId:
@@ -13729,6 +13746,13 @@ components:
           $ref: '#/components/schemas/AgentOpaqueId'
         limits:
           $ref: '#/components/schemas/AgentRunLimitsV1'
+        reportVersion:
+          $ref: '#/components/schemas/AgentRevision'
+        toolAllowlist:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/AgentToolBindingV1'
         usage:
           $ref: '#/components/schemas/AgentRunUsageV1'
         providerOutcome:
@@ -31317,6 +31341,55 @@ components:
           maxItems: 32
           items:
             $ref: '#/components/schemas/InvestmentReasonCodeV1'
+    InvestmentTaskContextV1:
+      type: string
+      enum:
+      - DEMO
+      - FAKE
+      - ALPACA_PAPER
+      - RESEARCH
+    InvestmentTaskContextReferenceV1:
+      oneOf:
+      - $ref: '#/components/schemas/InvestmentContextReferenceV1'
+      - type: object
+        additionalProperties: false
+        required:
+        - context
+        - namespace
+        properties:
+          context:
+            type: string
+            enum:
+            - RESEARCH
+          namespace:
+            type: string
+            enum:
+            - research
+    InvestmentTaskActionV1:
+      type: object
+      additionalProperties: false
+      required:
+      - action
+      - id
+      - version
+      properties:
+        action:
+          type: string
+          enum:
+          - OPEN_ANALYSIS
+          - OPEN_DIALOGUE
+          - OPEN_APPROVAL
+          - OPEN_REPORT
+          - OPEN_BATCH
+          - CANCEL_RUN
+        id:
+          $ref: '#/components/schemas/AgentOpaqueId'
+        version:
+          anyOf:
+          - $ref: '#/components/schemas/AgentRevision'
+          - type: 'null'
+        relatedId:
+          $ref: '#/components/schemas/AgentOpaqueId'
     InvestmentTaskViewV1:
       type: object
       additionalProperties: false
@@ -31467,6 +31540,54 @@ components:
           enum:
           - AVAILABLE
           - UNAVAILABLE
+        contextReference:
+          $ref: '#/components/schemas/InvestmentTaskContextReferenceV1'
+        observedAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+        intentVersion:
+          $ref: '#/components/schemas/AgentRevision'
+        statusVersion:
+          $ref: '#/components/schemas/AgentRevision'
+        intentPurpose:
+          type: string
+          enum:
+          - HYPOTHESIS_INTERPRETATION_V1
+          - RESEARCH_MONITORING_V1
+          - LOCAL_PORTFOLIO_ANALYSIS_V1
+        methodVersion:
+          $ref: '#/components/schemas/AgentOpaqueId'
+        sourceReferences:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/InvestmentSourceReferenceV1'
+        modelBinding:
+          $ref: '#/components/schemas/AgentModelBindingV1'
+        limits:
+          $ref: '#/components/schemas/AgentRunLimitsV1'
+        providerOutcome:
+          type: string
+          enum:
+          - NOT_DISPATCHED
+          - IN_FLIGHT
+          - REJECTED_BEFORE_EXECUTION
+          - ACCEPTED
+          - OUTCOME_UNKNOWN
+          - RESULT_UNAVAILABLE
+        auditTraceId:
+          $ref: '#/components/schemas/TraceId'
+        taskActions:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/InvestmentTaskActionV1'
+        runReasonCode:
+          $ref: '#/components/schemas/AgentRunReasonV1'
+        toolAllowlist:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/AgentToolBindingV1'
     InvestmentPaperEligibilityV1:
       type: object
       additionalProperties: false
@@ -31828,7 +31949,7 @@ components:
         snapshotId:
           $ref: '#/components/schemas/AgentOpaqueId'
         contextReference:
-          $ref: '#/components/schemas/InvestmentContextReferenceV1'
+          $ref: '#/components/schemas/InvestmentTaskContextReferenceV1'
         items:
           type: array
           maxItems: 100

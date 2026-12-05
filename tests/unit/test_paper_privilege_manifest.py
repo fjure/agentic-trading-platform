@@ -63,6 +63,7 @@ def test_investment_analysis_heads_preserve_paper_acl():
     paper = manifest("0061_investment_paper_read")
     assert manifest("0062_investment_analyses") == paper
     assert manifest("0063_portfolio_processing") == paper
+    assert manifest("0064_investment_analysis_list") == paper
 
 
 def test_retrospective_storage_adds_only_its_eight_control_read_and_request_grants():
