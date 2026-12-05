@@ -27,3 +27,5 @@ OpenAPI und Schemaspiegel wurden validiert. Der semantische Diff meldete keine B
 58 fokussierte Transport-, Vorschau-, Human-LIMIT- und Rollenregressionen bestanden auf dem finalen Stand. Der unabhängige Review prüfte Ablauf, Idempotenz, aktuelle Kontobindung und die Trennung von Vorschau und Ausführung. Ein über dem Budget liegender Entwurf ergibt eine sichtbare Blockade mit unverändertem Bruttonominal.
 
 Der abschließende isolierte Docker-Lauf mit gepinntem Testzeitgeber prüfte die HTTP-zu-Fill-Kette und die bestehende Wiederaufnahme nach einem ACK-Abbruch. Beide Tests bestanden. SHA-256 des JUnit-Nachweises `b884a17930430a990725f26f5737bfe56e8efdcfc643b432aa2a4151702cd006`.
+
+Der erste Remote-Contract-Lauf fand eine fehlende Zuordnung der beiden neuen Prüfbasis-Schemas zum Experience-Spiegel. Die Korrektur benennt diese beiden Schemas ausdrücklich und erhält den gepinnten Fingerabdruck der bestehenden Paper- und Quant-Verträge. Der betroffene Folgelauf bestand mit 468 Tests.
