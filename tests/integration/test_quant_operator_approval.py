@@ -364,7 +364,7 @@ def guest():
         _assert_claimed_template(owner, engines[1], ExperimentStorage(engines[2]))
         with owner.begin() as connection:
             config.attributes["connection"] = connection
-            command.upgrade(config, "0064_investment_analysis_list")
+            command.upgrade(config, "0066_paper_activity")
         _assert_task_source_bindings(owner, engines[1])
     finally:
         for engine in reversed(engines):
@@ -372,6 +372,10 @@ def guest():
 
 
 def _assert_task_source_bindings(owner, research):
+    from datetime import UTC, datetime, timedelta
+
+    from packages.domain.models import utc_string
+    from services.runtime.agent_activity import read_research_activity
     from services.runtime.agent_status import AgentReadModels
 
     read = AgentReadModels(research, cursor_key=bytes(range(32)))
@@ -431,6 +435,26 @@ def _assert_task_source_bindings(owner, research):
     assert active_task["approvalId"] == str(active.approval_id)
     assert active_task["batchId"] == str(active.batch_id)
     assert read.runs("another-operator", None, 1, run_id=active.run_id) == []
+
+    query = {"limit": 1, "kind": "RUN", "to": utc_string(datetime.now(UTC) + timedelta(minutes=1))}
+    first = read_research_activity(read, _OPERATOR, "a" * 64, query)
+    assert first["items"][0]["sourceReference"]["kind"] == "RUN" and first["nextCursor"]
+    next_page = read_research_activity(read, _OPERATOR, "a" * 64, query | {"cursor": first["nextCursor"]})
+    assert next_page["snapshotId"] == first["snapshotId"]
+    assert first["items"][0]["activityId"] != next_page["items"][0]["activityId"]
+    assert read_research_activity(read, "another-operator", "a" * 64, query)["items"] == []
+    events = read_research_activity(read, _OPERATOR, "a" * 64, query | {"limit": 100})["items"]
+    approved = [event for event in events if event["sourceStatus"] == "APPROVAL_APPROVED"]
+    assert any(event["sourceReference"] == {
+        "kind": "EVIDENCE", "id": str(active.approval_id), "version": 2,
+    } and event["actorId"] == _OPERATOR for event in approved)
+    runs.enqueue(
+        actor=_OPERATOR, key="activity-after-page-0001", kind=RunKind.DIALOGUE,
+        input_ref="template-dialogue", trace_id=_TRACE, agent=QUANT_RESEARCH_V1,
+    )
+    with pytest.raises(BacktestError) as stale:
+        read_research_activity(read, _OPERATOR, "a" * 64, query | {"cursor": first["nextCursor"]})
+    assert stale.value.status == 409
 
 
 def _assert_claimed_template(owner, research, quant):

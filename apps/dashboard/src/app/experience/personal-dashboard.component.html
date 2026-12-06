@@ -1,0 +1,136 @@
+<div class="cockpit">
+  <header>
+    <h1 tabindex="-1">Mein Überblick</h1>
+    <p class="lead">
+      @if (source(); as selected) {
+        {{ scopes[selected.context] }} @if (selected.demoRunId) { · {{ selected.demoRunId }} }
+      } @else { Keine bestätigte Portfolioquelle gewählt }
+    </p>
+  </header>
+  @if (invalid()) {
+    <p role="alert" class="notice">Der Link enthält keine eindeutige Quellenauswahl.</p>
+    <a mat-stroked-button routerLink="/home">Überblick ohne Quellenauswahl öffnen</a>
+  } @else if (sessionLost()) {
+    <p role="alert" class="notice">{{ errors.session }}</p>
+    <div class="controls">
+      <a mat-flat-button routerLink="/operations">Zur lokalen Anmeldung</a>
+      <button mat-button type="button" (click)="reload()">Diese Ansicht erneut lesen</button>
+    </div>
+  } @else {
+    <nav aria-label="Portfolioquelle" class="controls">
+      @if (demo(); as savedDemo) {
+        <a mat-button routerLink="/home" [queryParams]="savedDemo" [attr.aria-current]="source()?.context === 'DEMO' ? 'page' : null">Gespeicherte Demo</a>
+      } @else {
+        <a mat-button routerLink="/onboarding">Demo auswählen</a>
+      }
+      <a mat-button routerLink="/home" [queryParams]="{context:'FAKE'}" [attr.aria-current]="source()?.context === 'FAKE' ? 'page' : null">Übungsportfolio</a>
+      <a mat-button routerLink="/home" [queryParams]="{context:'ALPACA_PAPER'}" [attr.aria-current]="source()?.context === 'ALPACA_PAPER' ? 'page' : null">Alpaca Paper</a>
+      <button mat-button type="button" (click)="reload()">Bestätigte Stände aktualisieren</button>
+    </nav>
+    @if (preferencesError(); as problem) {
+      <p class="notice" role="status">Die gespeicherte Auswahl konnte nicht bestätigt werden. {{ errors[problem] }}</p>
+    }
+    @if (primary(); as action) {
+      <a mat-flat-button [routerLink]="action.parts" [queryParams]="action.query">{{ action.text }}</a>
+    }
+    <div class="cards">
+      <mat-card><mat-card-content>
+        <section aria-labelledby="cockpit-portfolio">
+          <h2 id="cockpit-portfolio">Portfolio und Datenqualität</h2>
+          @let portfolioRead = portfolio();
+          @switch (portfolioRead.state) {
+            @case ('loading') { <p role="status">Portfolioquelle wird gelesen.</p> }
+            @case ('idle') { <p>Wählen Sie eine Quelle, um bestätigte Portfoliowerte zu sehen.</p> }
+            @case ('error') { <p class="notice" role="status">{{ errors[portfolioRead.error] }}</p> }
+            @case ('ready') {
+              @let view = portfolioRead.value;
+              <p>{{ portfolioQuality[view.quality] }}</p>
+              <dl>
+                <div><dt>Cash</dt><dd>{{ metric(view.metrics.cash) }}</dd></div>
+                <div><dt>Eigenkapital</dt><dd>{{ metric(view.metrics.equity) }}</dd></div>
+                <div><dt>Bruttoexposure</dt><dd>{{ metric(view.metrics.exposure) }}</dd></div>
+              </dl>
+              <p class="stamp">
+                @if (view.asOf; as at) { Datenstand <time [attr.datetime]="at">{{ at | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</time> }
+                @else { Finanzdatenstand nicht bestätigt }
+              </p>
+              <details>
+                <summary>Quelle, Abgleich und Einschränkungen</summary>
+                <dl>
+                  <div><dt>Quelle</dt><dd>{{ scopes[view.contextReference.context] }} @if (view.contextReference.demoRunId) { · {{ view.contextReference.demoRunId }} }</dd></div>
+                  <div><dt>Snapshot</dt><dd>{{ view.snapshotId }} · Revision {{ view.snapshotVersion }}</dd></div>
+                  <div><dt>Abgleich</dt><dd>@switch (view.reconciliation) {
+                    @case ('CURRENT') { Bestätigt }
+                    @case ('REQUIRED') { Erforderlich }
+                    @case ('UNKNOWN') { Nicht bestätigt }
+                    @default { Für diese Quelle nicht erforderlich }
+                  }</dd></div>
+                </dl>
+                @if (view.blockers.length) { <ul>@for (code of view.blockers; track code) { <li>{{ code }}</li> }</ul> }
+              </details>
+            }
+          }
+          @if (source(); as selected) {
+            <div class="controls">
+              <a mat-stroked-button routerLink="/portfolio" [queryParams]="selected">Portfolio öffnen</a>
+              <a mat-button routerLink="/tasks" [queryParams]="selected">Lokale Analysen ansehen</a>
+              @if (selected.context === 'ALPACA_PAPER') {
+                <a mat-button routerLink="/paper/orders/new" [queryParams]="{context:'ALPACA_PAPER',origin:'PORTFOLIO'}">Paper-LIMIT-Anfrage vorbereiten</a>
+              }
+            </div>
+          }
+        </section>
+      </mat-card-content></mat-card>
+
+      <mat-card><mat-card-content>
+        <section aria-labelledby="cockpit-tasks">
+          <h2 id="cockpit-tasks">Offene Entscheidungen und Research-Aufträge</h2>
+          @let tasksRead = tasks();
+          @switch (tasksRead.state) {
+            @case ('loading') { <p role="status">Research-Aufträge werden gelesen.</p> }
+            @case ('error') { <p role="status" class="notice">{{ errors[tasksRead.error] }}</p> }
+            @case ('ready') {
+              <p class="stamp">Research · <time [attr.datetime]="tasksRead.value.observedAt">{{ tasksRead.value.observedAt | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</time></p>
+              @if (!decisions().length && tasksRead.value.items.length) { <p>In den gelesenen Aufträgen ist keine Entscheidung offen.</p> }
+              @if (!tasksRead.value.items.length) { <p>Keine gespeicherten Research-Aufträge im bestätigten Ausschnitt.</p> }
+              <ul>
+                @for (task of tasksRead.value.items; track task.taskId) {
+                  <li><a [routerLink]="['/tasks', task.taskId]" [queryParams]="{context:'RESEARCH'}">{{ task.title }}</a> · {{ taskLabels[task.displayState] }}</li>
+                }
+              </ul>
+            }
+          }
+          <a mat-stroked-button routerLink="/tasks" [queryParams]="{context:'RESEARCH'}">Alle Research-Aufträge öffnen</a>
+        </section>
+      </mat-card-content></mat-card>
+
+      <mat-card><mat-card-content>
+        <section aria-labelledby="cockpit-strategies">
+          <h2 id="cockpit-strategies">Strategien untersuchen</h2>
+          <p>Research untersucht Fragen. Backtests prüfen historische Daten. Paper kann eine Anforderung an das simulierte Konto übermitteln. Erst ein bestätigter Fill belegt die Ausführung der konkreten Order.</p>
+          <a mat-stroked-button routerLink="/strategies" [queryParams]="source()">Strategien entdecken</a>
+        </section>
+      </mat-card-content></mat-card>
+
+      <mat-card><mat-card-content>
+        <section aria-labelledby="cockpit-activity">
+          <h2 id="cockpit-activity">Jüngste Aktivität</h2>
+          @let activityRead = activity();
+          @switch (activityRead.state) {
+            @case ('loading') { <p role="status">Aktivität wird gelesen.</p> }
+            @case ('error') { <p role="status" class="notice">{{ errors[activityRead.error] }}</p> }
+            @case ('ready') {
+              <p class="stamp">{{ scopes[activityScope().context] }} · <time [attr.datetime]="activityRead.value.observedAt">{{ activityRead.value.observedAt | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</time></p>
+              @if (!activityRead.value.items.length) { <p>Keine bestätigten Ereignisse im gelesenen Ausschnitt.</p> }
+              @if (activityPartial()) { <p role="status">Der gelesene Verlauf kann unvollständig sein.</p> }
+              <ol>@for (item of activityRead.value.items; track item.activityId) {
+                <li>{{ item.title }} · <time [attr.datetime]="item.occurredAt">{{ item.occurredAt | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</time></li>
+              }</ol>
+            }
+          }
+          <a mat-stroked-button routerLink="/activity" [queryParams]="activityScope()">Aktivitätsverlauf öffnen</a>
+        </section>
+      </mat-card-content></mat-card>
+    </div>
+  }
+</div>

@@ -252,6 +252,7 @@ model/integrationSaveResult.ts
 model/integrationState.ts
 model/integrationStatus.ts
 model/integrationStatuses.ts
+model/investmentActivityCoverageV1.ts
 model/investmentActivityPageV1.ts
 model/investmentActivityV1.ts
 model/investmentAllowedActionV1.ts

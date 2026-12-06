@@ -4,6 +4,7 @@
     <h1 tabindex="-1">Status der Paper-LIMIT-Anfrage</h1>
     <div class="actions">
       <a mat-stroked-button routerLink="/operations" fragment="alpaca-paper">Paperkontrollen / Pause / Kill</a>
+      <a mat-button routerLink="/activity" [queryParams]="{ context: 'ALPACA_PAPER', kind: 'PAPER_OPERATION' }">Paper-Aktivität ansehen</a>
       @if (operationId()) { <button mat-button type="button" [disabled]="loading()" (click)="reload()">Diesen Vorgang aktualisieren</button> }
     </div>
   </header>

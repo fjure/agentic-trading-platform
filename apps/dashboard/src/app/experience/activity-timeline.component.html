@@ -1,0 +1,122 @@
+<div class="cockpit">
+  <header>
+    <h1 tabindex="-1">Aktivität</h1>
+    <p class="lead">
+      {{ scopes[scope().context] }} @if (scope().demoRunId) { · {{ scope().demoRunId }} }
+    </p>
+  </header>
+  @if (invalid()) {
+    <p role="alert" class="notice">Der Link enthält keinen eindeutigen Quell- oder Zeitraumfilter.</p>
+    <a mat-stroked-button routerLink="/activity">Aktivität ohne Filter öffnen</a>
+  } @else if (failure() === 'session') {
+    <p role="alert" class="notice">{{ errors.session }}</p>
+    <div class="controls">
+      <a mat-flat-button routerLink="/operations">Zur lokalen Anmeldung</a>
+      <button mat-button type="button" (click)="reload()">Diese Ansicht erneut lesen</button>
+    </div>
+  } @else {
+    <nav aria-label="Aktivitätsquelle" class="controls">
+      <a mat-button routerLink="/activity" [queryParams]="scopeQuery({context:'RESEARCH'})" [attr.aria-current]="scope().context === 'RESEARCH' ? 'page' : null">Research</a>
+      @if (demo(); as savedDemo) {
+        <a mat-button routerLink="/activity" [queryParams]="scopeQuery(savedDemo)" [attr.aria-current]="scope().context === 'DEMO' ? 'page' : null">Gespeicherte Demo</a>
+      } @else {
+        <a mat-button routerLink="/onboarding">Demo auswählen</a>
+      }
+      <a mat-button routerLink="/activity" [queryParams]="scopeQuery({context:'FAKE'})" [attr.aria-current]="scope().context === 'FAKE' ? 'page' : null">Übungsportfolio</a>
+      <a mat-button routerLink="/activity" [queryParams]="scopeQuery({context:'ALPACA_PAPER'})" [attr.aria-current]="scope().context === 'ALPACA_PAPER' ? 'page' : null">Alpaca Paper</a>
+    </nav>
+    <form (submit)="$event.preventDefault(); applyFilters()">
+      <fieldset class="filters">
+        <legend>Verlauf eingrenzen</legend>
+        <div class="filter-fields">
+          <label><span>Ereignisart</span>
+            <select [value]="draft().kind" (change)="setDraft('kind', $any($event.target).value)">
+              <option value="">Alle Ereignisarten</option>
+              @for (kind of kindChoices; track kind[0]) { <option [value]="kind[0]">{{ kind[1] }}</option> }
+            </select>
+          </label>
+          <label><span>Von (UTC, inklusiv)</span>
+            <input type="text" [value]="draft().from" aria-describedby="activity-utc" (input)="setDraft('from', $any($event.target).value)">
+          </label>
+          <label><span>Bis (UTC, exklusiv)</span>
+            <input type="text" [value]="draft().to" aria-describedby="activity-utc" (input)="setDraft('to', $any($event.target).value)">
+          </label>
+        </div>
+        <p id="activity-utc">Zum Beispiel 2026-11-23T09:00:00Z. Leere Zeitfelder lassen diese Grenze offen.</p>
+        @if (formError()) { <p role="alert">{{ formError() }}</p> }
+        <button mat-stroked-button type="submit">Filter anwenden</button>
+      </fieldset>
+    </form>
+
+    @if (loading()) { <p role="status">Die gebundene Aktivität wird gelesen.</p> }
+    @if (missingDemo()) { <p class="notice" role="alert">Dieser Demolauf gehört nicht zur gespeicherten Auswahl. Wählen Sie Ihre Demo in der Einführung.</p> }
+    @if (failure(); as problem) {
+      <div class="notice" role="alert">
+        @if (problem === 'conflict') { <p>Der Cursor ist abgelaufen oder sein Snapshot hat sich geändert. Lesen Sie den Verlauf von Anfang an.</p> }
+        @else if (continuationFailed()) { <p>Weitere Ereignisse konnten nicht bestätigt werden. Der bisher gelesene Ausschnitt bleibt sichtbar.</p> }
+        @else { <p>{{ errors[problem] }}</p> }
+      </div>
+      @if (!continuationFailed()) {
+        <button mat-flat-button type="button" (click)="reload()">Verlauf von Anfang an lesen</button>
+      }
+    }
+
+    @if (page(); as current) {
+      <p class="stamp">Gelesen am <time [attr.datetime]="current.observedAt">{{ current.observedAt | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</time></p>
+      @if (!current.coverage?.length) {
+        <p class="notice" role="status">Die Quellenabdeckung fehlt. Der Verlauf kann unvollständig sein.</p>
+      }
+      @if (absent().length) {
+        <div class="notice" role="status">
+          <p>Der Verlauf ist unvollständig. Diese Quellen konnten nicht gelesen werden.</p>
+          <ul>@for (entry of absent(); track entry.sourceKind) { <li>{{ kinds[entry.sourceKind] }}</li> }</ul>
+        </div>
+      }
+      @if (!rows().length) {
+        <p>{{ !current.coverage?.length || absent().length ? 'Aus den verfügbaren Quellen liegt in diesem Ausschnitt kein bestätigtes Ereignis vor.' : 'Keine gespeicherten Ereignisse in dieser Auswahl.' }}</p>
+      }
+      <ol class="timeline" aria-label="Bestätigte Aktivität">
+        @for (row of rows(); track row.item.activityId) {
+          <li>
+            <article>
+              <p class="stamp">{{ kinds[row.item.kind] }} · <time [attr.datetime]="row.item.occurredAt">{{ row.item.occurredAt | date:'dd.MM.yyyy, HH:mm:ss':'UTC' }} UTC</time></p>
+              <h2>{{ row.item.title }}</h2>
+              @if (row.item.sourceStatus; as currentStatus) { <p>{{ status(currentStatus) }}</p> }
+              @if (row.item.sourceStatus === 'UNKNOWN' && scope().context === 'ALPACA_PAPER') {
+                <p>Die Verpflichtung kann weiterhin bestehen. Prüfen Sie den gespeicherten Vorgang und den Kontoabgleich.</p>
+              }
+              @if (row.target; as target) {
+                <a mat-stroked-button [routerLink]="target.path" [queryParams]="target.query" [fragment]="target.fragment">{{ target.label }}</a>
+              }
+              <details>
+                <summary>Herkunft und bestätigte Belege</summary>
+                <dl>
+                  <div><dt>Quelle</dt><dd>{{ scopes[scope().context] }}</dd></div>
+                  <div><dt>Akteur</dt><dd>{{ row.item.actorId ?? 'Nicht belegt' }}</dd></div>
+                  <div><dt>Quellobjekt</dt><dd>{{ row.item.sourceReference.kind }} / {{ row.item.sourceReference.id }}</dd></div>
+                  <div><dt>Revision</dt><dd>{{ row.item.sourceReference.version ?? 'Nicht belegt' }}</dd></div>
+                </dl>
+                @if (row.item.relatedReferences?.length) {
+                  <ul>@for (reference of row.item.relatedReferences; track $index) {
+                    <li>{{ reference.kind }} / {{ reference.id }} · {{ reference.version ?? 'Revision nicht belegt' }}</li>
+                  }</ul>
+                }
+                @if (row.item.reasonCodes.length) { <ul>@for (code of row.item.reasonCodes; track code) { <li>{{ code }}</li> }</ul> }
+              </details>
+            </article>
+          </li>
+        }
+      </ol>
+      <div class="controls">
+        @if (current.nextCursor || triedMore()) {
+          <button mat-flat-button type="button" [attr.aria-disabled]="loading() || !current.nextCursor ? true : null" (click)="nextPage()">
+            {{ continuationFailed() ? 'Weitere Ereignisse erneut lesen' : 'Weitere Ereignisse laden' }}
+          </button>
+        }
+        <button mat-button type="button" (click)="reload()">Neuen bestätigten Stand lesen</button>
+      </div>
+      @if (!current.nextCursor && triedMore()) { <p role="status">Ende des bestätigten Ausschnitts.</p> }
+    }
+  }
+  <a mat-button routerLink="/operations" fragment="alpaca-paper">Paperkontrollen / Pause / Kill</a>
+</div>

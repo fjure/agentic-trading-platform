@@ -97,6 +97,39 @@ class InvestmentPreferencesStore:
         except Exception:
             raise PreferencesError(503, "UNAVAILABLE") from None
 
+    def activity_watermark(self, actor, context, demo_id, kind, since, until):
+        self._actor(actor)
+        try:
+            with self.ledger.transaction() as tx:
+                marker = tx.connection.execute(text("""
+                    SELECT investment_experience.activity_watermark(
+                      :actor,:context,:demo,:kind,:since,:until)
+                """), {"actor": actor, "context": context, "demo": demo_id, "kind": kind,
+                       "since": since, "until": until}).scalar_one()
+            if not isinstance(marker, str):
+                raise ValueError("activity watermark")
+            return marker
+        except Exception:
+            raise PreferencesError(503, "UNAVAILABLE") from None
+
+    def list_activity(self, actor, context, demo_id, since, until, before, limit):
+        self._actor(actor)
+        position, identifier = before or (None, None)
+        try:
+            with self.ledger.transaction() as tx:
+                rows = tx.connection.execute(text("""
+                    SELECT investment_experience.preference_activity(
+                      :actor,:context,:demo,:since,:until,:before,:identifier,:limit)
+                """), {"actor": actor, "context": context, "demo": demo_id, "since": since,
+                       "until": until, "before": position, "identifier": identifier,
+                       "limit": limit},
+                ).scalar_one()
+            if not isinstance(rows, list) or len(rows) > limit:
+                raise ValueError("activity source")
+            return rows
+        except Exception:
+            raise PreferencesError(503, "UNAVAILABLE") from None
+
     def _request(self, actor: str, payload: dict, key: str) -> dict:
         self._actor(actor)
         if not isinstance(key, str) or not _KEY.fullmatch(key):

@@ -8,20 +8,35 @@
  * Do not edit the class manually.
  */
 import { InvestmentAllowedActionV1 } from './investmentAllowedActionV1';
-import { InvestmentContextReferenceV1 } from './investmentContextReferenceV1';
+import { InvestmentTaskContextReferenceV1 } from './investmentTaskContextReferenceV1';
 import { InvestmentSourceReferenceV1 } from './investmentSourceReferenceV1';
 import { InvestmentReasonCodeV1 } from './investmentReasonCodeV1';
 
 
+/**
+ * Redigiertes gespeichertes Ereignis mit stabiler activityId über Reload und Reconnect. occurredAt ist die ursprüngliche UTC-Ereigniszeit, keine neue Lesezeit. sourceReference bindet die echte Quellidentität und belegte Revision; unbekannte Revisionen bleiben null. Titel und Status sind passive Darstellung; Navigation startet keine Wirkung.
+ */
 export interface InvestmentActivityV1 { 
     activityId: string;
     occurredAt: string;
-    contextReference: InvestmentContextReferenceV1;
+    contextReference: InvestmentTaskContextReferenceV1;
     kind: InvestmentActivityV1.KindEnum;
     title: string;
     sourceReference: InvestmentSourceReferenceV1;
     reasonCodes: Array<InvestmentReasonCodeV1>;
     allowedActions: Array<InvestmentAllowedActionV1>;
+    /**
+     * Serverseitig belegter redigierter Akteur der gespeicherten Quelle, niemals ein vom Browser gesetzter Eigentümer. Fehlt der Akteursbeleg, bleibt der Wert null.
+     */
+    actorId?: string | null;
+    /**
+     * Begrenzter serverseitig zugelassener Statuscode der konkreten Quelle; kein Freitext, keine Anweisung und keine Autorisierung. Beispielsweise tragen Freigabeereignisse kind RUN und den eigenständigen Status APPROVAL_REQUESTED, APPROVAL_APPROVED oder APPROVAL_REJECTED.
+     */
+    sourceStatus?: string;
+    /**
+     * Belegte ergänzende Identitäten und Revisionen für lesende Detailnavigation. Keine freien URLs, Prompts oder Providerpayloads.
+     */
+    relatedReferences?: Array<InvestmentSourceReferenceV1>;
 }
 export namespace InvestmentActivityV1 {
     export const KindEnum = {

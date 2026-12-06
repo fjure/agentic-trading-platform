@@ -69,6 +69,14 @@ export const routes: Routes = [
     return true;
   }] },
   { path: 'operations', loadComponent: supervisor, title: 'Daten und Betrieb · Agentic Trading Lab' },
+  { path: 'home', pathMatch: 'full', title: 'Mein Überblick · Agentic Trading Lab',
+    loadComponent: () => import('./experience/personal-dashboard.component').then(m => m.PersonalDashboardComponent),
+    canActivate: [route => route.queryParamMap.keys.length === 2 &&
+      route.queryParamMap.getAll('context').length === 1 && route.queryParamMap.get('context') === 'DEMO' &&
+      route.queryParamMap.getAll('demoRunId').length === 1 && route.queryParamMap.get('demoRunId') === 'prototype-demo-01'
+      ? inject(Router).createUrlTree(['/prototype/home'], { queryParams: route.queryParams }) : true] },
+  { path: 'activity', pathMatch: 'full', title: 'Aktivität · Agentic Trading Lab',
+    loadComponent: () => import('./experience/activity-timeline.component').then(m => m.ActivityTimelineComponent) },
   { path: 'onboarding', loadComponent: () => import('./onboarding/onboarding.component').then(m => m.OnboardingComponent), title: 'Sicher einsteigen · Agentic Trading Lab' },
   { path: 'onboarding/demo/:runId', loadComponent: () => import('./onboarding/onboarding.component').then(m => m.OnboardingComponent), title: 'Gewähltes Demo-Cockpit · Agentic Trading Lab' },
   { path: 'portfolio', pathMatch: 'full', loadComponent: () => import('./portfolio/portfolio.component').then(m => m.PortfolioComponent), title: 'Mein Portfolio · Agentic Trading Lab' },
@@ -88,11 +96,11 @@ export const routes: Routes = [
   { path: 'tasks/:taskId', loadComponent: taskCenter, title: 'Auftrag verstehen · Agentic Trading Lab' },
   { path: 'tasks', pathMatch: 'full', loadComponent: taskCenter, title: 'AI-Aufgaben · Agentic Trading Lab' },
   ...[
-    ['prototype/onboarding', 'onboarding', 'Willkommen'], ['home', 'home', 'Mein Überblick'],
+    ['prototype/onboarding', 'onboarding', 'Willkommen'], ['prototype/home', 'home', 'Mein Überblick'],
     ['prototype/portfolio/insights', 'insights', 'Portfolio verstehen'], ['prototype/portfolio', 'portfolio', 'Mein Portfolio'],
     ['prototype/strategies/:strategyId', 'strategy', 'Strategie verstehen'], ['prototype/strategies', 'strategies', 'Strategien entdecken'],
     ['prototype/tasks/:taskId', 'task', 'Auftrag verstehen'], ['prototype/tasks', 'tasks', 'AI-Aufgaben'],
-    ['prototype/paper/orders/new', 'order', 'Paperanforderung vorbereiten'], ['activity', 'activity', 'Aktivität'],
+    ['prototype/paper/orders/new', 'order', 'Paperanforderung vorbereiten'], ['prototype/activity', 'activity', 'Aktivität'],
     ['**', 'missing', 'Seite nicht verfügbar'],
   ].map(([path, screen, title]) => ({ path, loadComponent: prototype, data: { screen, title }, title: `${title} · Prototyp` })),
 ];

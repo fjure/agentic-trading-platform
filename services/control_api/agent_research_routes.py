@@ -51,6 +51,12 @@ def _operation(operation_id, method, path, responses, *, request=None, query=())
     return AgentOperation(operation_id, method, path, request, MappingProxyType(responses), query)
 
 
+RESEARCH_ACTIVITY = _operation(
+    "readInvestmentResearchActivity", "GET", "/private/read-investment-research-activity",
+    {200: "InvestmentActivityPageV1"}, query=("limit", "cursor", "kind", "from", "to"),
+)
+
+
 OPERATIONS = (
     _operation(
         "createPortfolioProcessingPreview", "POST",
@@ -310,7 +316,9 @@ def _ief_contract():
 
 @cache
 def _validator(component):
-    if component.startswith("PortfolioProcessing") or component == "InvestmentProblemV1":
+    if component.startswith("PortfolioProcessing") or component in {
+        "InvestmentProblemV1", "InvestmentActivityPageV1",
+    }:
         contract = {k: v for k, v in _ief_contract().items() if k != "oneOf"}
         return Draft202012Validator(
             {**contract, "$ref": "#/components/schemas/" + component}, format_checker=FORMATS,
@@ -371,12 +379,21 @@ def validate_arguments(operation, params, query):
         if name == "cursor":
             if not _validator("Cursor").is_valid(value) or not value.isprintable():
                 raise AgentResearchError(422, "INVALID_REQUEST")
+        elif operation == RESEARCH_ACTIVITY and name in {"kind", "from", "to"}:
+            if name == "kind" and (not isinstance(value, str) or value not in {"RUN", "REPORT"}):
+                raise AgentResearchError(422, "INVALID_REQUEST")
+            if name != "kind" and (not isinstance(value, str) or not re.fullmatch(
+                r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z", value,
+            )):
+                raise AgentResearchError(422, "INVALID_REQUEST")
         else:
             if isinstance(value, str) and re.fullmatch(r"[1-9][0-9]{0,127}", value):
                 value = int(value)
             if type(value) is not int or value < 1 or (name == "limit" and value > 200):
                 raise AgentResearchError(422, "INVALID_REQUEST")
         values[name] = value
+    if operation == RESEARCH_ACTIVITY and "to" not in values:
+        raise AgentResearchError(422, "INVALID_REQUEST")
     return dict(params), values
 
 

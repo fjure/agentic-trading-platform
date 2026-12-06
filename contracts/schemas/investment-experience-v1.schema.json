@@ -2244,7 +2244,7 @@
             "$ref": "#/components/schemas/UtcTimestamp"
           },
           "contextReference": {
-            "$ref": "#/components/schemas/InvestmentContextReferenceV1"
+            "$ref": "#/components/schemas/InvestmentTaskContextReferenceV1"
           },
           "kind": {
             "type": "string",
@@ -2281,8 +2281,35 @@
             "items": {
               "$ref": "#/components/schemas/InvestmentAllowedActionV1"
             }
+          },
+          "actorId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentOpaqueId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Serverseitig belegter redigierter Akteur der gespeicherten Quelle, niemals ein vom Browser gesetzter Eigentümer. Fehlt der Akteursbeleg, bleibt der Wert null."
+          },
+          "sourceStatus": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+            "description": "Begrenzter serverseitig zugelassener Statuscode der konkreten Quelle; kein Freitext, keine Anweisung und keine Autorisierung. Beispielsweise tragen Freigabeereignisse kind RUN und den eigenständigen Status APPROVAL_REQUESTED, APPROVAL_APPROVED oder APPROVAL_REJECTED."
+          },
+          "relatedReferences": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/InvestmentSourceReferenceV1"
+            },
+            "description": "Belegte ergänzende Identitäten und Revisionen für lesende Detailnavigation. Keine freien URLs, Prompts oder Providerpayloads."
           }
-        }
+        },
+        "description": "Redigiertes gespeichertes Ereignis mit stabiler activityId über Reload und Reconnect. occurredAt ist die ursprüngliche UTC-Ereigniszeit, keine neue Lesezeit. sourceReference bindet die echte Quellidentität und belegte Revision; unbekannte Revisionen bleiben null. Titel und Status sind passive Darstellung; Navigation startet keine Wirkung."
       },
       "InvestmentTaskPageV1": {
         "type": "object",
@@ -2405,7 +2432,7 @@
             "$ref": "#/components/schemas/AgentOpaqueId"
           },
           "contextReference": {
-            "$ref": "#/components/schemas/InvestmentContextReferenceV1"
+            "$ref": "#/components/schemas/InvestmentTaskContextReferenceV1"
           },
           "items": {
             "type": "array",
@@ -2425,8 +2452,17 @@
                 "type": "null"
               }
             ]
+          },
+          "coverage": {
+            "type": "array",
+            "maxItems": 9,
+            "items": {
+              "$ref": "#/components/schemas/InvestmentActivityCoverageV1"
+            },
+            "description": "Explizite Quellenabdeckung. Neue Implementierungen liefern sie bei jedem erfolgreichen Read einschließlich leerer Seiten; optional ausschließlich für Kompatibilität zum bestehenden Vertrag. Fehlende oder unverfügbare Quellen dürfen nicht als vollständige leere Chronik erscheinen."
           }
-        }
+        },
+        "description": "Akteurs-, sitzungs-, kontext-, filter- und snapshotgebundene Ereignisseite. Der Cursor bindet Demo-ID, Ereignisfilter, Zeitraum, Limit, Ablauf und feste obere Ereignisgrenze. Eindeutige Fortsetzung nach ursprünglicher Ereigniszeit und stabiler activityId; Ablauf, Kontogenerationswechsel oder nicht mehr vollständig fortsetzbare Quellen verlangen einen neuen Snapshot mit 409 CURSOR_EXPIRED. observedAt bezeichnet nur die Lesezeit."
       },
       "InvestmentProblemV1": {
         "type": "object",
@@ -4238,6 +4274,88 @@
                   "type": "null"
                 }
               ]
+            }
+          }
+        }
+      },
+      "InvestmentActivityCoverageV1": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sourceKind",
+          "availability",
+          "reasonCodes"
+        ],
+        "properties": {
+          "sourceKind": {
+            "type": "string",
+            "enum": [
+              "ANALYSIS",
+              "RUN",
+              "REPORT",
+              "PAPER_OPERATION",
+              "ORDER",
+              "FILL",
+              "RECONCILIATION",
+              "CONTROL",
+              "PREFERENCES"
+            ]
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "UNAVAILABLE",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "reasonCodes": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "$ref": "#/components/schemas/InvestmentReasonCodeV1"
+            }
+          }
+        },
+        "description": "Explizite Abdeckung dieser Ereignisfamilie im angefragten Kontext und Zeitraum. AVAILABLE bestätigt nur den erfolgreich gelesenen gespeicherten Umfang; weder Handelsrechte noch fachlicher Erfolg werden daraus abgeleitet. UNAVAILABLE ist keine vollständige leere Quelle. NOT_APPLICABLE kennzeichnet eine für diesen Kontext nicht einschlägige Quelle. Jede Ereignisfamilie erscheint höchstens einmal.",
+        "if": {
+          "properties": {
+            "availability": {
+              "const": "UNAVAILABLE"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "sourceKind": {
+              "type": "string",
+              "enum": [
+                "ANALYSIS",
+                "RUN",
+                "REPORT",
+                "PAPER_OPERATION",
+                "ORDER",
+                "FILL",
+                "RECONCILIATION",
+                "CONTROL",
+                "PREFERENCES"
+              ]
+            },
+            "availability": {
+              "type": "string",
+              "enum": [
+                "AVAILABLE",
+                "UNAVAILABLE",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "reasonCodes": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "$ref": "#/components/schemas/InvestmentReasonCodeV1"
+              },
+              "minItems": 1
             }
           }
         }
