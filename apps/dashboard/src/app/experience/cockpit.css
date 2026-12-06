@@ -1,0 +1,21 @@
+.cockpit { max-width: 74rem; margin-inline: auto; padding: clamp(1rem, 3vw, 2rem); overflow-wrap: anywhere; }
+.cockpit h1 { margin-block: 0 .6rem; }
+.cockpit section, .cockpit nav, .cockpit details { margin-block: 1rem; }
+.cockpit .lead, .cockpit .stamp { color: var(--atl-secondary); }
+.cockpit .controls { display: flex; flex-wrap: wrap; align-items: start; gap: .45rem; }
+.cockpit .notice { padding: .8rem 1rem; border-inline-start: .25rem solid var(--atl-text); background: var(--atl-surface); }
+.cockpit .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 1rem; align-items: start; }
+.cockpit mat-card { min-inline-size: 0; }
+.cockpit .mat-mdc-button-base { min-inline-size: 0; max-inline-size: 100%; block-size: auto; min-block-size: 44px; padding-block: .35rem; white-space: normal; text-align: center; }
+.cockpit [aria-current] { text-decoration: underline; font-weight: 700; }
+.cockpit dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; }
+.cockpit dt { font-weight: 650; }
+.cockpit dd { margin: 0; }
+.cockpit ol, .cockpit ul { padding-inline-start: 1.5rem; }
+.cockpit li + li { margin-block-start: .6rem; }
+.cockpit .timeline > li { padding: .65rem .85rem; border-inline-start: 1px solid var(--atl-border); }
+.cockpit .timeline h2 { font-size: 1.15em; margin-block: .4rem; }
+.cockpit .filters { border: 1px solid var(--atl-border); border-radius: .5rem; min-inline-size: 0; }
+.cockpit .filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .65rem; }
+.cockpit .filter-fields label { display: grid; gap: .3rem; min-inline-size: 0; }
+.cockpit input, .cockpit select { max-inline-size: 100%; font: inherit; padding: .35rem; }

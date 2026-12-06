@@ -82,6 +82,8 @@
           Paper-LIMIT-Anfrage aus dem Portfolio vorbereiten
         </a>
       }
+      <a mat-button routerLink="/activity"
+        [queryParams]="{ context: portfolio.contextReference.context, demoRunId: portfolio.contextReference.demoRunId }">Aktivität dieser Quelle öffnen</a>
       <a mat-stroked-button routerLink="/portfolio/insights"
         [queryParams]="{ context: portfolio.contextReference.context, demoRunId: portfolio.contextReference.demoRunId,
           snapshotId: portfolio.snapshotId, snapshotVersion: portfolio.snapshotVersion }">

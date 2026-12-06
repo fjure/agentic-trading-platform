@@ -103,14 +103,17 @@ export interface ExperienceServiceInterface {
 
     /**
      * listInvestmentActivity
-     * IEF additive contract; runtime capability requires IEF-08. Current session and actor/context ownership are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
+     * Authentifizierte, akteursgebundene und ausschließlich lesende Projektion gespeicherter Ereignisse. DEMO erfordert die genaue demoRunId; RESEARCH bleibt ein eigener Kontext. Kein Provider-I/O, kein Start, keine Freigabe und kein Finanzwrite. Optionale Ereignis- und UTC-Zeitraumfilter werden in jeder Quelle vor dem Limit angewendet; ohne Zeitraum gilt die jüngste gespeicherte Historie. Cursor binden Akteur/Sitzung, Kontext/Demo-ID, sämtliche Filter, Limit, Ablauf und eine feste obere Ereignisgrenze. Bei abgelaufenem oder nicht vollständig fortsetzbarem Cursor wird 409 CURSOR_EXPIRED statt einer stillen Lücke geliefert. coverage macht unerreichbare Quellen ausdrücklich sichtbar.
      * @endpoint get /api/v1/experience/activity
      * @param context 
      * @param demoRunId 
      * @param limit 
      * @param cursor 
+     * @param kind Optionaler exakter Ereignisfamilienfilter; serverseitig vor dem Seitenlimit angewendet und an den Cursor gebunden.
+     * @param from Inklusive untere Grenze der ursprünglichen Ereigniszeit in UTC. Optional; serverseitig vor dem Limit angewendet und an den Cursor gebunden.
+     * @param to Exklusive obere Grenze der ursprünglichen Ereigniszeit in UTC. Optional; serverseitig vor dem Limit angewendet und an den Cursor gebunden. Falls beide Grenzen gesetzt sind, muss from vor to liegen; andernfalls 422 INVALID_REQUEST.
      */
-    listInvestmentActivity(context: InvestmentContextV1, demoRunId?: string, limit?: number, cursor?: string, extraHttpRequestParams?: any): Observable<InvestmentActivityPageV1>;
+    listInvestmentActivity(context: InvestmentTaskContextV1, demoRunId?: string, limit?: number, cursor?: string, kind?: 'ANALYSIS' | 'RUN' | 'REPORT' | 'PAPER_OPERATION' | 'ORDER' | 'FILL' | 'RECONCILIATION' | 'CONTROL' | 'PREFERENCES', from?: string, to?: string, extraHttpRequestParams?: any): Observable<InvestmentActivityPageV1>;
 
     /**
      * listInvestmentStrategies

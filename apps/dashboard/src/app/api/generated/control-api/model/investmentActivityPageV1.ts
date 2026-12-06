@@ -7,17 +7,25 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
-import { InvestmentContextReferenceV1 } from './investmentContextReferenceV1';
+import { InvestmentTaskContextReferenceV1 } from './investmentTaskContextReferenceV1';
+import { InvestmentActivityCoverageV1 } from './investmentActivityCoverageV1';
 import { InvestmentActivityV1 } from './investmentActivityV1';
 
 
+/**
+ * Akteurs-, sitzungs-, kontext-, filter- und snapshotgebundene Ereignisseite. Der Cursor bindet Demo-ID, Ereignisfilter, Zeitraum, Limit, Ablauf und feste obere Ereignisgrenze. Eindeutige Fortsetzung nach ursprünglicher Ereigniszeit und stabiler activityId; Ablauf, Kontogenerationswechsel oder nicht mehr vollständig fortsetzbare Quellen verlangen einen neuen Snapshot mit 409 CURSOR_EXPIRED. observedAt bezeichnet nur die Lesezeit.
+ */
 export interface InvestmentActivityPageV1 { 
     schemaVersion: InvestmentActivityPageV1.SchemaVersionEnum;
     observedAt: string;
     snapshotId: string;
-    contextReference: InvestmentContextReferenceV1;
+    contextReference: InvestmentTaskContextReferenceV1;
     items: Array<InvestmentActivityV1>;
     nextCursor: string | null;
+    /**
+     * Explizite Quellenabdeckung. Neue Implementierungen liefern sie bei jedem erfolgreichen Read einschließlich leerer Seiten; optional ausschließlich für Kompatibilität zum bestehenden Vertrag. Fehlende oder unverfügbare Quellen dürfen nicht als vollständige leere Chronik erscheinen.
+     */
+    coverage?: Array<InvestmentActivityCoverageV1>;
 }
 export namespace InvestmentActivityPageV1 {
     export const SchemaVersionEnum = {

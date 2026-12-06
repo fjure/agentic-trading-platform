@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "1",
+  "observedAt": "2026-12-05T12:00:01Z",
+  "snapshotId": "synthetic-activity-snapshot-2",
+  "contextReference": {
+    "context": "FAKE",
+    "namespace": "fake"
+  },
+  "items": [],
+  "nextCursor": null,
+  "coverage": [
+    {
+      "sourceKind": "ANALYSIS",
+      "availability": "UNAVAILABLE",
+      "reasonCodes": [
+        "CAPABILITY_UNAVAILABLE"
+      ]
+    },
+    {
+      "sourceKind": "RUN",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "REPORT",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "PAPER_OPERATION",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "ORDER",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "FILL",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "RECONCILIATION",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "CONTROL",
+      "availability": "UNAVAILABLE",
+      "reasonCodes": [
+        "CAPABILITY_UNAVAILABLE"
+      ]
+    },
+    {
+      "sourceKind": "PREFERENCES",
+      "availability": "UNAVAILABLE",
+      "reasonCodes": [
+        "CAPABILITY_UNAVAILABLE"
+      ]
+    }
+  ]
+}

@@ -68,8 +68,26 @@ class GuidedBasisContext(DTO):
     traceId: Trace
 
 
+_ActivityStamp = Annotated[str, Field(
+    pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?Z$",
+)]
+
+
+class PaperActivityContext(DTO):
+    actorId: Literal["local-operator"]
+    traceId: Trace
+    limit: Annotated[int, Field(ge=1, le=100)]
+    kind: Literal["PAPER_OPERATION", "ORDER", "FILL", "RECONCILIATION", "CONTROL"] | None = None
+    anchor: _ActivityStamp
+    since: _ActivityStamp | None = None
+    until: _ActivityStamp | None = None
+    before_at: _ActivityStamp | None = None
+    before_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9._:-]{1,128}$")] | None = None
+    watermark: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")] | None = None
+
+
 def create_private_paper_app(commands, *, research=None, backtesting=None, readiness=None,
-                             collection=None, quant_lab=None, guided=None):
+                             collection=None, quant_lab=None, guided=None, activity=None):
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None, redirect_slashes=False)
 
     @app.middleware("http")
@@ -172,6 +190,21 @@ def create_private_paper_app(commands, *, research=None, backtesting=None, readi
         return await run_in_threadpool(
             guided.read_basis, value["actorId"], value["traceId"], value["symbol"],
         )
+
+    @app.post("/investment-activity")
+    async def activity_projection(request: Request):
+        from services.runtime.paper_activity import PaperActivityError
+
+        values = await _body(request, PaperActivityContext)
+        if activity is None:
+            raise PaperCommandError(503, "TEMPORARILY_UNAVAILABLE")
+        actor, trace = values.pop("actorId"), values.pop("traceId")
+        try:
+            return await run_in_threadpool(activity.read, actor, trace, **values)
+        except PaperActivityError as error:
+            if error.status == 409:
+                raise PaperCommandError(409, "VERSION_CONFLICT") from error
+            raise PaperCommandError(400, "INVALID_REQUEST") from error
 
     async def guided_command(request, command, model):
         body = await _body(request, ProfileContext)
@@ -305,6 +338,7 @@ def run_private_paper_api(engine):
     commands = PaperCommands(engine)
     from services.control_api.research_service import ResearchService
     from services.runtime.config import database_engine
+    from services.runtime.paper_activity import PaperActivity
     from services.runtime.paper_guided import GuidedPaper
     from services.runtime.paper_guided_store import PaperGuidedStore
 
@@ -326,6 +360,7 @@ def run_private_paper_api(engine):
         readiness=configured_readiness_service(research_engine),
         collection=CollectionPlanService(research_engine),
         quant_lab=quant_lab, guided=GuidedPaper(PaperGuidedStore(engine), evidence=evidence),
+        activity=PaperActivity(engine),
     )
 
     def health_loop():

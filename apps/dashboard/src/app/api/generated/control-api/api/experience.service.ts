@@ -626,20 +626,23 @@ export class ExperienceService extends BaseService implements ExperienceServiceI
 
     /**
      * listInvestmentActivity
-     * IEF additive contract; runtime capability requires IEF-08. Current session and actor/context ownership are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
+     * Authentifizierte, akteursgebundene und ausschließlich lesende Projektion gespeicherter Ereignisse. DEMO erfordert die genaue demoRunId; RESEARCH bleibt ein eigener Kontext. Kein Provider-I/O, kein Start, keine Freigabe und kein Finanzwrite. Optionale Ereignis- und UTC-Zeitraumfilter werden in jeder Quelle vor dem Limit angewendet; ohne Zeitraum gilt die jüngste gespeicherte Historie. Cursor binden Akteur/Sitzung, Kontext/Demo-ID, sämtliche Filter, Limit, Ablauf und eine feste obere Ereignisgrenze. Bei abgelaufenem oder nicht vollständig fortsetzbarem Cursor wird 409 CURSOR_EXPIRED statt einer stillen Lücke geliefert. coverage macht unerreichbare Quellen ausdrücklich sichtbar.
      * @endpoint get /api/v1/experience/activity
      * @param context 
      * @param demoRunId 
      * @param limit 
      * @param cursor 
+     * @param kind Optionaler exakter Ereignisfamilienfilter; serverseitig vor dem Seitenlimit angewendet und an den Cursor gebunden.
+     * @param from Inklusive untere Grenze der ursprünglichen Ereigniszeit in UTC. Optional; serverseitig vor dem Limit angewendet und an den Cursor gebunden.
+     * @param to Exklusive obere Grenze der ursprünglichen Ereigniszeit in UTC. Optional; serverseitig vor dem Limit angewendet und an den Cursor gebunden. Falls beide Grenzen gesetzt sind, muss from vor to liegen; andernfalls 422 INVALID_REQUEST.
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public listInvestmentActivity(context: InvestmentContextV1, demoRunId?: string, limit?: number, cursor?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<InvestmentActivityPageV1>;
-    public listInvestmentActivity(context: InvestmentContextV1, demoRunId?: string, limit?: number, cursor?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InvestmentActivityPageV1>>;
-    public listInvestmentActivity(context: InvestmentContextV1, demoRunId?: string, limit?: number, cursor?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InvestmentActivityPageV1>>;
-    public listInvestmentActivity(context: InvestmentContextV1, demoRunId?: string, limit?: number, cursor?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public listInvestmentActivity(context: InvestmentTaskContextV1, demoRunId?: string, limit?: number, cursor?: string, kind?: 'ANALYSIS' | 'RUN' | 'REPORT' | 'PAPER_OPERATION' | 'ORDER' | 'FILL' | 'RECONCILIATION' | 'CONTROL' | 'PREFERENCES', from?: string, to?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<InvestmentActivityPageV1>;
+    public listInvestmentActivity(context: InvestmentTaskContextV1, demoRunId?: string, limit?: number, cursor?: string, kind?: 'ANALYSIS' | 'RUN' | 'REPORT' | 'PAPER_OPERATION' | 'ORDER' | 'FILL' | 'RECONCILIATION' | 'CONTROL' | 'PREFERENCES', from?: string, to?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InvestmentActivityPageV1>>;
+    public listInvestmentActivity(context: InvestmentTaskContextV1, demoRunId?: string, limit?: number, cursor?: string, kind?: 'ANALYSIS' | 'RUN' | 'REPORT' | 'PAPER_OPERATION' | 'ORDER' | 'FILL' | 'RECONCILIATION' | 'CONTROL' | 'PREFERENCES', from?: string, to?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InvestmentActivityPageV1>>;
+    public listInvestmentActivity(context: InvestmentTaskContextV1, demoRunId?: string, limit?: number, cursor?: string, kind?: 'ANALYSIS' | 'RUN' | 'REPORT' | 'PAPER_OPERATION' | 'ORDER' | 'FILL' | 'RECONCILIATION' | 'CONTROL' | 'PREFERENCES', from?: string, to?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (context === null || context === undefined) {
             throw new Error('Required parameter context was null or undefined when calling listInvestmentActivity.');
         }
@@ -677,6 +680,33 @@ export class ExperienceService extends BaseService implements ExperienceServiceI
             localVarQueryParameters,
             'cursor',
             <any>cursor,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'kind',
+            <any>kind,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'from',
+            <any>from,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'to',
+            <any>to,
             QueryParamStyle.Form,
             true,
         );

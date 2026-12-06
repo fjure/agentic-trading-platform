@@ -216,6 +216,7 @@ export * from './integrationSaveResult';
 export * from './integrationState';
 export * from './integrationStatus';
 export * from './integrationStatuses';
+export * from './investmentActivityCoverageV1';
 export * from './investmentActivityPageV1';
 export * from './investmentActivityV1';
 export * from './investmentAllowedActionV1';

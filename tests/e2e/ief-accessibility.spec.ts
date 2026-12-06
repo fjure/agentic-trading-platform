@@ -1,7 +1,7 @@
 import { test, expect } from '../../apps/dashboard/node_modules/@playwright/test/index.mjs';
 
 test('IEF actual text and primary action meet normal-text contrast', async ({ page }) => {
-  await page.goto('/home');
+  await page.goto('/prototype/home');
   await expect(page.getByRole('heading', { name: 'Mein Überblick' })).toBeVisible();
   const ratios = await page.locator('main h1, main .lead, main .prototype-banner, main a[mat-flat-button]').evaluateAll(elements => {
     function rgb(value: string): number[] {
@@ -38,7 +38,7 @@ test('IEF 200 percent text enlargement preserves representative mobile and deskt
   for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of [
-      '/home', '/prototype/onboarding', '/paper/orders/new',
+      '/home', '/activity', '/prototype/home', '/prototype/onboarding', '/paper/orders/new',
       '/prototype/paper/orders/new?phase=status&status=UNKNOWN&context=PAPER',
     ]) {
       await page.goto(path);

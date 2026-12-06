@@ -4,6 +4,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from copy import deepcopy
+from datetime import UTC, datetime
 
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -102,6 +103,18 @@ def guest():
     assert store.replay("operator-a", payload, "preferences-key-0001") == changed
     assert store.read("operator-a") == reset  # Old retry cannot restore old preferences.
     assert store.update("operator-b", payload, "preferences-key-0001")["version"] == 1
+    until = datetime.now(UTC)
+    history = store.list_activity("operator-a", "FAKE", None, None, until, None, 2)
+    assert [entry["version"] for entry in history] == [3, 2]
+    assert all(set(entry) == {"id", "stamp", "version"} for entry in history)
+    cursor = datetime.fromisoformat(history[-1]["stamp"]), history[-1]["id"]
+    older = store.list_activity("operator-a", "FAKE", None, None, until, cursor, 2)
+    assert [entry["version"] for entry in older] == [1]
+    assert len(store.list_activity("operator-b", "FAKE", None, None, until, None, 2)) == 1
+    assert store.list_activity("operator-a", "DEMO", "another-run", None, until, None, 2) == []
+    scope = ("FAKE", None, None, None, until.isoformat())
+    assert store.activity_watermark("operator-a", *scope) == "0:3"
+    assert store.activity_watermark("operator-b", *scope) == "0:1"
     # A concurrent identical retry produces one persisted version and response.
     with ThreadPoolExecutor(max_workers=2) as pool:
         replays = list(pool.map(lambda _: store.update(

@@ -298,6 +298,7 @@ def _dormant_privilege_manifest(revisions):
         "0063_portfolio_processing",
         "0064_investment_analysis_list",
         "0065_paper_guided",
+        "0066_paper_activity",
     )
     quant_validation_revision = (
         revisions == [("0036_quant_validation_attempts",)] or apf_revision in apf_revisions
@@ -801,7 +802,7 @@ def _dormant_privilege_manifest(revisions):
             "function", "public.paper_investment_portfolio(text)",
             "atl_paper_control_api", "EXECUTE", False,
         ))
-    if apf_revision == "0065_paper_guided":
+    if apf_revision in apf_revisions[apf_revisions.index("0065_paper_guided") :]:
         expected.update(
             ("function", name, "atl_paper_control_api", "EXECUTE", False)
             for name in (
@@ -813,6 +814,12 @@ def _dormant_privilege_manifest(revisions):
                 "public.paper_guided_operation(text,text,uuid)",
             )
         )
+    if apf_revision == "0066_paper_activity":
+        expected.add((
+            "function", "public.paper_activity_read(text,text,integer,timestampwithtimezone,"
+            "timestampwithtimezone,text,text,text,timestampwithtimezone,timestampwithtimezone)",
+            "atl_paper_control_api", "EXECUTE", False,
+        ))
     return expected
 
 

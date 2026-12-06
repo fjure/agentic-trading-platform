@@ -39,5 +39,9 @@
   "ief-portfolioProcessingResultV1.valid.json": "PortfolioProcessingResultV1",
   "ief-paperLimitPreviewTermsV1.valid.json": "PaperLimitPreviewTermsV1",
   "ief-paperLimitPreviewBasisV1.valid.json": "PaperLimitPreviewBasisV1",
-  "ief-paperLimitPreviewBasisV1.unavailable.valid.json": "PaperLimitPreviewBasisV1"
+  "ief-paperLimitPreviewBasisV1.unavailable.valid.json": "PaperLimitPreviewBasisV1",
+  "ief-investmentActivityV1.research.valid.json": "InvestmentActivityV1",
+  "ief-investmentActivityPageV1.research.valid.json": "InvestmentActivityPageV1",
+  "ief-investmentActivityPageV1.unavailable.valid.json": "InvestmentActivityPageV1",
+  "ief-investmentActivityCoverageV1.valid.json": "InvestmentActivityCoverageV1"
 }

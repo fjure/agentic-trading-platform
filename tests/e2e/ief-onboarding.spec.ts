@@ -54,7 +54,7 @@ test('IEF02 signed-in no-key path skips optional fields, explicitly creates and 
   await expect(page).toHaveURL(`/onboarding/demo/${selected}`);
   await expect(page.getByRole('heading',{name:'Bestätigter synthetischer Bestand'})).toBeVisible();
   await expect(page.getByText('99.50',{exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Portfolio lokal analysieren · noch nicht verfügbar'})).toBeDisabled();
+  await expect(page.getByRole('link', {name:'Zum Überblick dieser Demo'})).toHaveAttribute('href', '/home?context=DEMO&demoRunId=' + selected);
   const count=mutations.length;
   await page.reload();
   await expect(page.getByRole('heading',{name:'Bestätigter synthetischer Bestand'})).toBeVisible();

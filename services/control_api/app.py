@@ -223,6 +223,11 @@ def create_app(
         portfolio_research_path,
         register_agent_research_routes,
     )
+    from services.control_api.investment_activity_routes import (
+        ACTIVITY_PATH,
+        activity_problem,
+        register_activity_route,
+    )
     from services.control_api.investment_analysis_routes import (
         analysis_path,
         analysis_problem,
@@ -265,6 +270,10 @@ def create_app(
     research_scope_key = secrets.token_bytes(32)
 
     def public_problem(request, status, code):
+        if request.url.path == ACTIVITY_PATH:
+            if status == 400 and request.headers.getlist("origin") not in ([], [auth.origin]):
+                status = 403
+            return activity_problem(status, request.state.trace_id)
         if guided_path(request.url.path):
             origins = request.headers.getlist("origin")
             allowed = ([], [auth.origin]) if request.method in {"GET", "HEAD"} else ([auth.origin],)
@@ -378,7 +387,8 @@ def create_app(
                     request.state.quant_scope = hmac.digest(
                         quant_scope_key, token.encode("ascii"), "sha256"
                     ).hex()
-                if agent_research_path(request.url.path) or task_path(request.url.path):
+                if (agent_research_path(request.url.path) or task_path(request.url.path)
+                        or request.url.path == ACTIVITY_PATH):
                     request.state.agent_research_scope = hmac.digest(
                         research_scope_key, token.encode("ascii"), "sha256"
                     ).hex()
@@ -452,6 +462,8 @@ def create_app(
         body_reader=_body, key_reader=key, explanation=portfolio_explanation,
     )
     register_task_routes(app, analyses=investment_analyses, agent_research=agent_research)
+    register_activity_route(app, analyses=investment_analyses, preferences=preferences, demo=demo,
+                            paper=paper, agent_research=agent_research)
     register_preferences_routes(
         app, preferences=preferences, demo=demo, body_reader=_body, key_reader=key,
     )

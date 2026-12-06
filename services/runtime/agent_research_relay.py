@@ -35,6 +35,7 @@ _ALLOWED_OPERATIONS = frozenset({
     "listAgentProviders", "prepareAgentProviderSmoke", "probeAgentProvider",
     "listAgentQuantApprovals", "getAgentQuantApproval",
     "decideAgentQuantApproval", "listAgentResearchReports", "getAgentResearchReport",
+    "readInvestmentResearchActivity",
 })
 
 
@@ -100,7 +101,8 @@ def _decode(body: bytes, limit: int) -> dict:
 def _request_arguments(value: dict):
     if value["operation"] not in _ALLOWED_OPERATIONS:
         raise ValueError("invalid Research relay operation")
-    operation = next(op for op in routes.OPERATIONS if op.operation_id == value["operation"])
+    operation = next(op for op in (*routes.OPERATIONS, routes.RESEARCH_ACTIVITY)
+                     if op.operation_id == value["operation"])
     fields = _FIELDS | {"portfolio"} if operation.portfolio else _FIELDS
     if set(value) != fields:
         raise ValueError("invalid Research relay envelope")

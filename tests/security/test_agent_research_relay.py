@@ -7,7 +7,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from services.control_api.agent_research_routes import OPERATIONS, AgentResearchError
+from services.control_api.agent_research_routes import OPERATIONS, RESEARCH_ACTIVITY, AgentResearchError
 from services.control_api.research_client import AgentResearchClient
 from services.runtime import agent_research_relay as relay
 
@@ -21,7 +21,27 @@ DECIDE = next(op for op in OPERATIONS if op.operation_id == "decideAgentProcessi
 
 
 def test_relay_allowlist_covers_research_operations_and_excludes_setup():
-    assert relay._ALLOWED_OPERATIONS == {op.operation_id for op in OPERATIONS if not op.setup}
+    assert relay._ALLOWED_OPERATIONS == (
+        {op.operation_id for op in OPERATIONS if not op.setup} | {RESEARCH_ACTIVITY.operation_id}
+    )
+    assert RESEARCH_ACTIVITY not in OPERATIONS and RESEARCH_ACTIVITY.method == "GET"
+
+
+def test_activity_read_is_signed_and_validates_the_bounded_filters():
+    query = {"kind": "REPORT", "limit": 2, "to": "2026-01-03T00:00:00Z"}
+    page = {"schemaVersion": "1", "snapshotId": "research-activity-1", "items": [], "nextCursor": None,
+            "observedAt": "2026-01-03T00:00:00Z",
+            "contextReference": {"context": "RESEARCH", "namespace": "research"}}
+
+    def handler(operation, params, filters, body, **authority):
+        assert operation == RESEARCH_ACTIVITY and params == {} and body is None and filters == query
+        assert authority == AUTHORITY
+        return 200, page
+
+    client = AgentResearchClient(AUTH, transport=_transport(relay.create_agent_research_relay(AUTH, handler)))
+    assert client(RESEARCH_ACTIVITY, {}, query, None, **AUTHORITY) == (200, page)
+    with pytest.raises(AgentResearchError):
+        client(RESEARCH_ACTIVITY, {}, query | {"kind": "ORDER"}, None, **AUTHORITY)
 
 
 def _transport(app):

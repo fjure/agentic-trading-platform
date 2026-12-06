@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "1",
+  "observedAt": "2026-12-05T12:00:01Z",
+  "snapshotId": "synthetic-activity-snapshot-1",
+  "contextReference": {
+    "context": "RESEARCH",
+    "namespace": "research"
+  },
+  "items": [
+    {
+      "activityId": "research-approval-synthetic-1",
+      "occurredAt": "2026-12-05T12:00:00Z",
+      "contextReference": {
+        "context": "RESEARCH",
+        "namespace": "research"
+      },
+      "kind": "RUN",
+      "title": "Experimentfreigabe angefordert",
+      "sourceReference": {
+        "kind": "EVIDENCE",
+        "id": "synthetic-approval-1",
+        "version": 1
+      },
+      "reasonCodes": [],
+      "allowedActions": [
+        {
+          "kind": "OPEN_APPROVAL",
+          "resource": {
+            "kind": "EVIDENCE",
+            "id": "synthetic-approval-1",
+            "version": 1
+          },
+          "reasonCodes": []
+        }
+      ],
+      "actorId": "local-operator",
+      "sourceStatus": "APPROVAL_REQUESTED",
+      "relatedReferences": [
+        {
+          "kind": "RUN",
+          "id": "synthetic-run-1",
+          "version": 7
+        }
+      ]
+    }
+  ],
+  "nextCursor": null,
+  "coverage": [
+    {
+      "sourceKind": "ANALYSIS",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "RUN",
+      "availability": "AVAILABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "REPORT",
+      "availability": "AVAILABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "PAPER_OPERATION",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "ORDER",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "FILL",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "RECONCILIATION",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "CONTROL",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    },
+    {
+      "sourceKind": "PREFERENCES",
+      "availability": "NOT_APPLICABLE",
+      "reasonCodes": []
+    }
+  ]
+}

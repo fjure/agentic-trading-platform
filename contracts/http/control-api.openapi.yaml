@@ -11661,20 +11661,23 @@ paths:
       - Experience
       operationId: listInvestmentActivity
       summary: listInvestmentActivity
-      description: IEF additive contract; runtime capability requires IEF-08. Current session and actor/context ownership
-        are mandatory. GET and preview never perform provider I/O or trading. Writes require same-origin authenticated
-        JSON. Cursor expiry requires a new snapshot. No navigation grants authority.
+      description: Authentifizierte, akteursgebundene und ausschließlich lesende Projektion gespeicherter Ereignisse.
+        DEMO erfordert die genaue demoRunId; RESEARCH bleibt ein eigener Kontext. Kein Provider-I/O, kein Start, keine
+        Freigabe und kein Finanzwrite. Optionale Ereignis- und UTC-Zeitraumfilter werden in jeder Quelle vor dem Limit
+        angewendet; ohne Zeitraum gilt die jüngste gespeicherte Historie. Cursor binden Akteur/Sitzung, Kontext/Demo-ID,
+        sämtliche Filter, Limit, Ablauf und eine feste obere Ereignisgrenze. Bei abgelaufenem oder nicht vollständig
+        fortsetzbarem Cursor wird 409 CURSOR_EXPIRED statt einer stillen Lücke geliefert. coverage macht unerreichbare
+        Quellen ausdrücklich sichtbar.
       x-ief-requirements:
       - IEF-C01
-      - IEF-P01
-      - IEF-A01
-      - IEF-G01
+      - IEF-C02
+      - IEF-C03
       parameters:
       - name: context
         in: query
         required: true
         schema:
-          $ref: '#/components/schemas/InvestmentContextV1'
+          $ref: '#/components/schemas/InvestmentTaskContextV1'
       - name: demoRunId
         in: query
         required: false
@@ -11695,6 +11698,38 @@ paths:
           type: string
           minLength: 1
           maxLength: 1024
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ANALYSIS
+          - RUN
+          - REPORT
+          - PAPER_OPERATION
+          - ORDER
+          - FILL
+          - RECONCILIATION
+          - CONTROL
+          - PREFERENCES
+        description: Optionaler exakter Ereignisfamilienfilter; serverseitig vor dem Seitenlimit angewendet und an
+          den Cursor gebunden.
+      - name: from
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/UtcTimestamp'
+        description: Inklusive untere Grenze der ursprünglichen Ereigniszeit in UTC. Optional; serverseitig vor dem
+          Limit angewendet und an den Cursor gebunden.
+      - name: to
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/UtcTimestamp'
+        description: Exklusive obere Grenze der ursprünglichen Ereigniszeit in UTC. Optional; serverseitig vor dem
+          Limit angewendet und an den Cursor gebunden. Falls beide Grenzen gesetzt sind, muss from vor to liegen;
+          andernfalls 422 INVALID_REQUEST.
       responses:
         '200':
           description: Bounded result; no trade or provider authority is implied.
@@ -11751,6 +11786,10 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/InvestmentProblemV1'
+      x-ief-tests:
+      - IEF-T-C01
+      - IEF-T-C03
+      - IEF-T-C04
   /api/v1/paper/order-preview-basis/{symbol}:
     get:
       tags:
@@ -32011,7 +32050,7 @@ components:
         occurredAt:
           $ref: '#/components/schemas/UtcTimestamp'
         contextReference:
-          $ref: '#/components/schemas/InvestmentContextReferenceV1'
+          $ref: '#/components/schemas/InvestmentTaskContextReferenceV1'
         kind:
           type: string
           enum:
@@ -32040,6 +32079,31 @@ components:
           maxItems: 10
           items:
             $ref: '#/components/schemas/InvestmentAllowedActionV1'
+        actorId:
+          anyOf:
+          - $ref: '#/components/schemas/AgentOpaqueId'
+          - type: 'null'
+          description: Serverseitig belegter redigierter Akteur der gespeicherten Quelle, niemals ein vom Browser gesetzter
+            Eigentümer. Fehlt der Akteursbeleg, bleibt der Wert null.
+        sourceStatus:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[A-Z][A-Z0-9_]{0,63}$
+          description: Begrenzter serverseitig zugelassener Statuscode der konkreten Quelle; kein Freitext, keine Anweisung
+            und keine Autorisierung. Beispielsweise tragen Freigabeereignisse kind RUN und den eigenständigen Status
+            APPROVAL_REQUESTED, APPROVAL_APPROVED oder APPROVAL_REJECTED.
+        relatedReferences:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/InvestmentSourceReferenceV1'
+          description: Belegte ergänzende Identitäten und Revisionen für lesende Detailnavigation. Keine freien URLs,
+            Prompts oder Providerpayloads.
+      description: Redigiertes gespeichertes Ereignis mit stabiler activityId über Reload und Reconnect. occurredAt
+        ist die ursprüngliche UTC-Ereigniszeit, keine neue Lesezeit. sourceReference bindet die echte Quellidentität
+        und belegte Revision; unbekannte Revisionen bleiben null. Titel und Status sind passive Darstellung; Navigation
+        startet keine Wirkung.
     InvestmentTaskPageV1:
       type: object
       additionalProperties: false
@@ -32124,7 +32188,7 @@ components:
         snapshotId:
           $ref: '#/components/schemas/AgentOpaqueId'
         contextReference:
-          $ref: '#/components/schemas/InvestmentContextReferenceV1'
+          $ref: '#/components/schemas/InvestmentTaskContextReferenceV1'
         items:
           type: array
           maxItems: 100
@@ -32136,6 +32200,18 @@ components:
             minLength: 1
             maxLength: 1024
           - type: 'null'
+        coverage:
+          type: array
+          maxItems: 9
+          items:
+            $ref: '#/components/schemas/InvestmentActivityCoverageV1'
+          description: Explizite Quellenabdeckung. Neue Implementierungen liefern sie bei jedem erfolgreichen Read einschließlich
+            leerer Seiten; optional ausschließlich für Kompatibilität zum bestehenden Vertrag. Fehlende oder unverfügbare
+            Quellen dürfen nicht als vollständige leere Chronik erscheinen.
+      description: Akteurs-, sitzungs-, kontext-, filter- und snapshotgebundene Ereignisseite. Der Cursor bindet Demo-ID,
+        Ereignisfilter, Zeitraum, Limit, Ablauf und feste obere Ereignisgrenze. Eindeutige Fortsetzung nach ursprünglicher
+        Ereigniszeit und stabiler activityId; Ablauf, Kontogenerationswechsel oder nicht mehr vollständig fortsetzbare
+        Quellen verlangen einen neuen Snapshot mit 409 CURSOR_EXPIRED. observedAt bezeichnet nur die Lesezeit.
     InvestmentProblemV1:
       type: object
       additionalProperties: false
@@ -33117,3 +33193,68 @@ components:
             anyOf:
             - $ref: '#/components/schemas/PaperLimitPreviewProofBasisV1'
             - type: 'null'
+    InvestmentActivityCoverageV1:
+      type: object
+      additionalProperties: false
+      required:
+      - sourceKind
+      - availability
+      - reasonCodes
+      properties:
+        sourceKind:
+          type: string
+          enum:
+          - ANALYSIS
+          - RUN
+          - REPORT
+          - PAPER_OPERATION
+          - ORDER
+          - FILL
+          - RECONCILIATION
+          - CONTROL
+          - PREFERENCES
+        availability:
+          type: string
+          enum:
+          - AVAILABLE
+          - UNAVAILABLE
+          - NOT_APPLICABLE
+        reasonCodes:
+          type: array
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/InvestmentReasonCodeV1'
+      description: Explizite Abdeckung dieser Ereignisfamilie im angefragten Kontext und Zeitraum. AVAILABLE bestätigt
+        nur den erfolgreich gelesenen gespeicherten Umfang; weder Handelsrechte noch fachlicher Erfolg werden daraus
+        abgeleitet. UNAVAILABLE ist keine vollständige leere Quelle. NOT_APPLICABLE kennzeichnet eine für diesen Kontext
+        nicht einschlägige Quelle. Jede Ereignisfamilie erscheint höchstens einmal.
+      if:
+        properties:
+          availability:
+            const: UNAVAILABLE
+      then:
+        properties:
+          sourceKind:
+            type: string
+            enum:
+            - ANALYSIS
+            - RUN
+            - REPORT
+            - PAPER_OPERATION
+            - ORDER
+            - FILL
+            - RECONCILIATION
+            - CONTROL
+            - PREFERENCES
+          availability:
+            type: string
+            enum:
+            - AVAILABLE
+            - UNAVAILABLE
+            - NOT_APPLICABLE
+          reasonCodes:
+            type: array
+            maxItems: 32
+            items:
+              $ref: '#/components/schemas/InvestmentReasonCodeV1'
+            minItems: 1

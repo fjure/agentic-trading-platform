@@ -75,8 +75,13 @@ IEF_IMPLEMENTED = frozenset({
     "listInvestmentStrategies", "getInvestmentStrategy",
     "listInvestmentTasks", "getInvestmentTask",
     "getPaperLimitPreviewBasis", "createPaperLimitPreview", "createPaperGuidedLimitOrderRequest",
+    "listInvestmentActivity",
 })
-IEF_OPERATIONS = dict.fromkeys(set(IEF_OPERATION_MATRIX) - IEF_IMPLEMENTED, "IEF-09")
+IEF_ROUTE_GATES = {
+    operation: entry["routeParityGate"] for operation, entry in IEF_OPERATION_MATRIX.items()
+}
+IEF_OPERATIONS = {operation: gate for operation, gate in IEF_ROUTE_GATES.items()
+                  if operation not in IEF_IMPLEMENTED}
 IEF_PAPER_SCHEMAS = frozenset({
     "PaperPreviewProvenanceV1", "PaperLimitPreviewRequestV1", "PaperRiskPrecheckV1",
     "PaperLimitPreviewV1", "PaperGuidedLimitOrderRequestV1", "PaperLimitPreviewTermsV1",
@@ -119,10 +124,10 @@ def pending_contract_operations(
         | _pending(retrospective, RETROSPECTIVE_OPERATIONS)
         | _pending(quant_lab, QUANT_LAB_OPERATIONS)
         | _pending(agent_research, AGENT_RESEARCH_OPERATIONS)
-        | _pending(
+        | (_pending(
             IEF_TASKS.read_text("utf-8")
             if investment_experience_tasks_text is None
             else investment_experience_tasks_text,
-            IEF_OPERATIONS,
-        )
+            IEF_ROUTE_GATES,
+        ) - IEF_IMPLEMENTED)
     )

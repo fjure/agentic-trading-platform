@@ -35,6 +35,7 @@ class PaperClient:
 
     def _request(self, method, path, value=None, *, guided_transport=False):
         deadline = monotonic() + 15
+        body_limit = 192 * 1024 if path == "/investment-activity" else 65536
         try:
             with httpx.Client(
                 transport=self._transport,
@@ -45,7 +46,7 @@ class PaperClient:
                 with client.stream(method, self._base + path, json=value) as response:
                     body = bytearray()
                     for chunk in response.iter_bytes(chunk_size=4096):
-                        if len(body) + len(chunk) > 65536 or monotonic() >= deadline:
+                        if len(body) + len(chunk) > body_limit or monotonic() >= deadline:
                             raise ValueError()
                         body.extend(chunk)
                     data = json.loads(
@@ -103,6 +104,11 @@ class PaperClient:
         dto.read_query([("trace", trace_id)], private=True)
         value = self._request("GET", "/investment-portfolio?trace=" + trace_id)
         return self._projection(PaperPortfolioProjection, value)
+
+    def read_activity(self, actor_id, trace_id, **options):
+        return self._request("POST", "/investment-activity", {
+            "actorId": actor_id, "traceId": trace_id, **options,
+        })
 
     def read_guided_basis(self, symbol, actor_id, trace_id):
         value = self._request("POST", "/guided/basis", {

@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '../../apps/dashboard/node_modules/@playwright/test/index.mjs';
 
 const screens = [
-  ['/prototype/onboarding', 'Willkommen'], ['/home', 'Mein Überblick'], ['/prototype/portfolio', 'Mein Portfolio'],
+  ['/prototype/onboarding', 'Willkommen'], ['/prototype/home', 'Mein Überblick'], ['/prototype/portfolio', 'Mein Portfolio'],
   ['/prototype/portfolio/insights', 'Portfolio verstehen'], ['/prototype/strategies', 'Strategien entdecken'],
   ['/prototype/strategies/trend-long-flat?version=1', 'Strategie verstehen'], ['/prototype/tasks', 'AI-Aufgaben'],
-  ['/prototype/tasks/local-analysis', 'Auftrag verstehen'], ['/prototype/paper/orders/new', 'Paperanforderung vorbereiten'], ['/activity', 'Aktivität'],
+  ['/prototype/tasks/local-analysis', 'Auftrag verstehen'], ['/prototype/paper/orders/new', 'Paperanforderung vorbereiten'], ['/prototype/activity', 'Aktivität'],
 ];
 function recordApi(page: Page) {
   const calls: string[] = [];
@@ -132,7 +132,7 @@ test('all ten screens expose recovery states; new paper approval remains blocked
 
 test('J6 all nine failure scenarios name a safe next step and keep same UNKNOWN operation', async ({ page }) => {
   const calls = recordApi(page);
-  await page.goto('/activity');
+  await page.goto('/prototype/activity');
   await page.getByText('J6 · Alle Pflichtfälle sicher wiederaufnehmen', { exact: true }).click();
   for (const value of ['provider','budget','stale','rights','unsupported','grant','paused','session','unknown']) {
     await page.getByLabel('Fehlerfall').selectOption(value);
@@ -147,7 +147,7 @@ test('J6 all nine failure scenarios name a safe next step and keep same UNKNOWN 
 
 test('mobile nav Escape restores focus; routes focus heading; primary screens do not overflow at320/360/768/1440', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto('/home');
+  await page.goto('/prototype/home');
   const menu = page.getByRole('button', { name: 'Menü', exact: true });
   const drawer = page.getByRole('navigation', { name: 'Hauptnavigation', exact: true });
   await menu.click();

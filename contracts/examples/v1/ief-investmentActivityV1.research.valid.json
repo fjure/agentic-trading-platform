@@ -1,0 +1,36 @@
+{
+  "activityId": "research-approval-synthetic-1",
+  "occurredAt": "2026-12-05T12:00:00Z",
+  "contextReference": {
+    "context": "RESEARCH",
+    "namespace": "research"
+  },
+  "kind": "RUN",
+  "title": "Experimentfreigabe angefordert",
+  "sourceReference": {
+    "kind": "EVIDENCE",
+    "id": "synthetic-approval-1",
+    "version": 1
+  },
+  "reasonCodes": [],
+  "allowedActions": [
+    {
+      "kind": "OPEN_APPROVAL",
+      "resource": {
+        "kind": "EVIDENCE",
+        "id": "synthetic-approval-1",
+        "version": 1
+      },
+      "reasonCodes": []
+    }
+  ],
+  "actorId": "local-operator",
+  "sourceStatus": "APPROVAL_REQUESTED",
+  "relatedReferences": [
+    {
+      "kind": "RUN",
+      "id": "synthetic-run-1",
+      "version": 7
+    }
+  ]
+}

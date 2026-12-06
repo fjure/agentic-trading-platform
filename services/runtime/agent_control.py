@@ -193,6 +193,10 @@ class ResearchControl:
             return 200, self.read.page(
                 name, query, actor, scope, lambda p, n: self.read.runs(actor, p, n)
             )
+        if name == "readInvestmentResearchActivity":
+            from services.runtime.agent_activity import read_research_activity
+
+            return 200, read_research_activity(self.read, actor, scope, query)
         if name in {"getAgentRun", "listAgentRunEvents"}:
             identifier = self._run_id(identifier)
             rows = self.read.runs(actor, None, 1, run_id=identifier)
