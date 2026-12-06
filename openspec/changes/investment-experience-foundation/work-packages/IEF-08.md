@@ -49,6 +49,6 @@ Eigene Component-/API-/SQL-/Securityprüfungen und betroffene Regressionen mit Q
 
 ## Apply-Status
 
-Cockpit und Aktivitätsansicht sind lokal umgesetzt. Die technischen Prüfungen, Remote-CI und Integration sind offen. Die menschliche Abnahme findet in IEF-09 statt.
+Cockpit und Aktivitätsansicht sind technisch abgeschlossen und mit Merge `1ba3193baa0434c272615cd7ea36a3154dcf9dfd` in main integriert. [Contracts](https://github.com/fjure/agentic-trading-platform/actions/runs/47680082171) und [Research integration](https://github.com/fjure/agentic-trading-platform/actions/runs/47680082144) bestanden auf `ef6fc2f639ef39f878aa6c5fb1fa9d52931d95d2`. Die menschliche Abnahme findet in IEF-09 statt.
 
 Prüfevidenz, konkreter Dependencyblocker und Wiederanlauf: `docs/evidence/ief-apply-status.md`. Keine Änderung normativer Anforderungen oder Abnahmeschwellen. Issue und Taskcheckbox bleiben bis zur vollständigen Definition of Done offen.

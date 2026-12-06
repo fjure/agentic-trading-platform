@@ -24,3 +24,7 @@ Der Produktionsbuild und die Chromium-Fixtures bestanden mit 91 Tests. 23 Laufze
 Die gezielte Contract- und Relay-Suite bestand mit 35 Tests. Der isolierte PostgreSQL-Lauf auf Migration 0066 bestätigte die Präferenzhistorie und die Research-Freigaben einschließlich Identität, Akteur, Version und Cursorablauf nach späterem Eingang. Nach einem Fehler beim Erstellen des Docker-Testnetzes bestand die getrennte Wiederholung der Paper-Chronik und des Guided-Paper-SQL-Falls mit zwei Tests in 47 Sekunden. Der unabhängige Review prüfte die geschlossenen Quellen und die sichere Detailnavigation.
 
 Die integrierte Abnahme aller sechs Nutzerreisen, technische Remote-Evidenz und menschliche Prüfungen haben jeweils eigene Nachweise. Das Cockpit erteilt keine Freigabe für Paper, LIVE oder die Nutzung externer Provider.
+
+## GitHub-Integration
+
+[Contracts](https://github.com/fjure/agentic-trading-platform/actions/runs/47680082171) und [Research integration](https://github.com/fjure/agentic-trading-platform/actions/runs/47680082144) bestanden auf `ef6fc2f639ef39f878aa6c5fb1fa9d52931d95d2`. Der Merge `1ba3193baa0434c272615cd7ea36a3154dcf9dfd` übernahm denselben geprüften Git-Baum nach main.

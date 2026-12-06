@@ -32,7 +32,7 @@ Die verlinkten Work Packages enthalten Abhängigkeiten und Abnahmekriterien. Der
 
 ## 8. Personal Cockpit und Activity Timeline
 
-- [ ] 8.1 [IEF-08](work-packages/IEF-08.md) Gemeinsame Navigation, zehn Screens, Dashboardkarten und quellengebundene Timeline mit Cursor/Filter, progressive Details, Legacylinks und direkte Betriebskontrollen. Keine clientseitige Fachaggregation. Verifikation: paketbezogene Positiv-/Negativfälle, Dokumentation und unabhängigen Review gemäß Work Package nachweisen. Technisch geprüften frühen Flow integrieren und Fehlerzustände gemäß IEF-T-C07 prüfen.
+- [x] 8.1 [IEF-08](work-packages/IEF-08.md) Gemeinsame Navigation, zehn Screens, Dashboardkarten und quellengebundene Timeline mit Cursor/Filter, progressive Details, Legacylinks und direkte Betriebskontrollen. Keine clientseitige Fachaggregation. Verifikation: paketbezogene Positiv-/Negativfälle, Dokumentation und unabhängigen Review gemäß Work Package nachweisen. Technisch geprüften frühen Flow integrieren und Fehlerzustände gemäß IEF-T-C07 prüfen.
 
 ## 9. Integrated Experience Acceptance
 
