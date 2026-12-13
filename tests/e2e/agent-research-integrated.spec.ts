@@ -46,9 +46,10 @@ test('the real browser confirms a persisted hypothesis after explicit consent to
   await expect(page.getByRole('button', { name: 'Research Companion öffnen', exact: true })).toBeVisible();
   await page.goto('/strategies');
   await page.getByRole('link', { name: 'Strategie verstehen: EMA-Kreuzung' }).click();
-  await expect(page.getByRole('heading', { name: 'EMA-Kreuzung', exact: true })).toBeVisible();
-  const strategyUrl = page.url();
+  await expect(page.getByRole('heading', { name: 'EMA-Kreuzung', exact: true, level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/strategies\/ema-cross-v1\?version=\d+$/);
   await expect(page.getByRole('heading', { name: 'Paper-Eignung prüfen' })).toBeVisible();
+  const strategyUrl = page.url();
   await expect(page.getByRole('link', { name: 'Zur manuellen Paper-Vorbereitung' })).toHaveCount(0);
   await page.goto('/');
   await page.getByRole('button', { name: 'Research Companion öffnen', exact: true }).click();
@@ -407,7 +408,13 @@ test('the real browser confirms a persisted hypothesis after explicit consent to
   await exactReport.click();
   await expect(companion.getByRole('heading', { name: 'Holdout' })).toBeVisible();
 
-  await page.goto(strategyUrl);
+  await page.getByRole('link', { name: 'Strategien', exact: true }).click();
+  const strategyRead = page.waitForResponse(response =>
+    response.request().method() === 'GET' &&
+    /^\/api\/v1\/experience\/strategies\/ema-cross-v1\/versions\//.test(new URL(response.url()).pathname));
+  await page.getByRole('link', { name: 'Strategie verstehen: EMA-Kreuzung' }).click();
+  expect((await strategyRead).status(), 'Versionierten Strategiestand erneut lesen').toBe(200);
+  await expect(page).toHaveURL(strategyUrl);
   await expect(page.getByRole('heading', { name: 'Historische Evidenz' })).toBeVisible();
   await expect(page.locator('.strategy-shell details.entry').first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Zur manuellen Paper-Vorbereitung' })).toHaveCount(0);
