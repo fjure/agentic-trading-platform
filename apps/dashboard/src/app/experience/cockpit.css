@@ -15,7 +15,7 @@
 .cockpit li + li { margin-block-start: .6rem; }
 .cockpit .timeline > li { padding: .65rem .85rem; border-inline-start: 1px solid var(--atl-border); }
 .cockpit .timeline h2 { font-size: 1.15em; margin-block: .4rem; }
-.cockpit .filters { border: 1px solid var(--atl-border); border-radius: .5rem; min-inline-size: 0; }
+.cockpit .filters { border: 1px solid var(--atl-border); border-radius: .5rem; box-sizing: border-box; inline-size: 100%; min-inline-size: 0; }
 .cockpit .filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .65rem; }
 .cockpit .filter-fields label { display: grid; gap: .3rem; min-inline-size: 0; }
-.cockpit input, .cockpit select { max-inline-size: 100%; font: inherit; padding: .35rem; }
+.cockpit input, .cockpit select { box-sizing: border-box; inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; font: inherit; padding: .35rem; }

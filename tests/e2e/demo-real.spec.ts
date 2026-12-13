@@ -127,3 +127,151 @@ test('Chromium click → canonical API → persistent PostgreSQL: budgets, trace
   await expect(demo(page).locator('.portfolio')).toContainText('FILLED');
   expect(external).toEqual([]);
 });
+
+test('IEF-09 Demo J1/J2 – saved demo, exact portfolio facts and persistent local analysis', async ({ page }) => {
+  const local = 'http://127.0.0.1:4210';
+  const read = (url: string) => page.request.get(url, { headers: { Connection: 'close' } });
+  const external: string[] = [];
+  const writes: string[] = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.origin !== local) external.push(url.origin);
+    if (url.pathname.startsWith('/api/') && request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
+  });
+
+  await page.setViewportSize({ width: 360, height: 900 });
+  const anonymous = await page.request.post('/api/v1/experience/portfolio-analyses', {
+    headers: { Origin: local, Connection: 'close', 'Idempotency-Key': 'ief09-anonymous-analysis' },
+    data: {},
+  });
+  expect(anonymous.status()).toBe(401);
+  await page.goto('/onboarding');
+  await page.getByLabel('Aktivierungscode', { exact: true }).fill(process.env.DEMO_BROWSER_ACTIVATION!);
+  await page.getByRole('button', { name: 'Lokale Sitzung aktivieren', exact: true }).click();
+  await expect(page.getByText('Bestätigte Präferenzversion: 0', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Alle freiwilligen Fragen überspringen und speichern' }).click();
+  await expect(page.getByText('Bestätigte Präferenzversion: 1', { exact: true })).toBeVisible();
+  const integrations = await read('/api/v1/integrations');
+  expect(integrations.status()).toBe(200);
+  expect(await integrations.json()).toMatchObject({
+    alpaca: { status: 'UNCONFIGURED' }, jev: { status: 'UNCONFIGURED' },
+  });
+  await page.getByText('Neue isolierte Demo ausdrücklich anlegen', { exact: true }).click();
+  await page.getByRole('button', { name: 'Isolierte synthetische Demo mit 100 USD anlegen' }).click();
+  const demoChoice = page.getByLabel('Vorhandener Demolauf');
+  await expect(demoChoice).not.toHaveValue('');
+  const runId = await demoChoice.inputValue();
+  expect(runId).toMatch(/^[a-f0-9-]{36}$/);
+  await expect.poll(async () => {
+    const response = await read('/api/v1/demo/runs');
+    expect(response.status()).toBe(200);
+    return ((await response.json()).items as Run[]).find(run => run.runId === runId)?.status;
+  }).toBe('SUCCEEDED');
+  await page.getByRole('button', { name: 'Diese Demoauswahl speichern' }).click();
+  await expect(page.getByText('Bestätigte Präferenzversion: 2', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Gespeichertes Demo-Cockpit öffnen' }).last().click();
+  await expect(page.getByRole('heading', { name: 'Bestätigter synthetischer Bestand' })).toBeVisible();
+  const selected = '?context=DEMO&demoRunId=' + runId;
+  await page.getByRole('link', { name: 'Zum Überblick dieser Demo' }).click();
+  await expect(page).toHaveURL(local + '/home' + selected);
+  const portfolioCard = page.getByRole('region', { name: 'Portfolio und Datenqualität' });
+  await expect(portfolioCard).toContainText(/95(?:\.0+)? USD/);
+  await expect(page.getByText(/Klickbarer Prototyp/)).toHaveCount(0);
+  await page.reload();
+  await expect(portfolioCard).toContainText(/95(?:\.0+)? USD/);
+  await page.getByRole('link', { name: 'Portfolio öffnen', exact: true }).click();
+  await expect(page).toHaveURL(local + '/portfolio' + selected);
+  await expect(page.getByRole('main')).toContainText(/95(?:\.0+)? USD/);
+  const positions = page.getByRole('region', { name: 'Positionen' });
+  await expect(positions).toContainText('SPY');
+  await expect(positions).toContainText('Nicht verfügbar');
+  const portfolioReply = await read('/api/v1/experience/portfolio' + selected);
+  expect(portfolioReply.status()).toBe(200);
+  const portfolio = await portfolioReply.json();
+  expect(portfolio.contextReference).toEqual({ context: 'DEMO', namespace: 'demo', demoRunId: runId });
+  expect(portfolio.metrics.cash.value).toMatch(/^95(?:\.0+)?$/);
+  expect(portfolio.positions[0]).toMatchObject({
+    instrument: 'SPY', marketValue: { availability: 'UNAVAILABLE', value: null },
+  });
+  expect(portfolio.positions[0].quantity.value).toMatch(/^1(?:\.0+)?$/);
+  const fakeReply = await read('/api/v1/experience/portfolio?context=FAKE');
+  expect(fakeReply.status()).toBe(200);
+  const fake = await fakeReply.json();
+  expect(fake.contextReference).toEqual({ context: 'FAKE', namespace: 'fake' });
+  expect(fake.metrics.cash.value).toMatch(/^999(?:\.0+)?$/);
+  expect(fake.snapshotId).not.toBe(portfolio.snapshotId);
+  const foreign = await read(
+    '/api/v1/experience/portfolio?context=DEMO&demoRunId=00000000-0000-4000-8000-000000000001',
+  );
+  expect(foreign.status()).toBe(404);
+  const stale = await page.request.post('/api/v1/experience/portfolio-analyses', {
+    headers: { Origin: local, Connection: 'close', 'Idempotency-Key': 'ief09-stale-analysis' },
+    data: {
+      contextReference: portfolio.contextReference,
+      snapshotId: portfolio.snapshotId,
+      expectedSnapshotVersion: portfolio.snapshotVersion + 1,
+    },
+  });
+  expect(stale.status()).toBe(409);
+
+  await page.getByRole('link', { name: 'Portfolio verstehen', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Datengrundlage', exact: true })).toBeVisible();
+  const analyze = page.getByRole('button', { name: 'Portfolio lokal analysieren', exact: true });
+  await expect(analyze).toBeDisabled();
+  expect(writes).not.toContain('POST /api/v1/experience/portfolio-analyses');
+  await page.getByRole('checkbox', { name: 'Ich bestätige die Analyse für diesen Snapshot.' }).check();
+  const saved = page.waitForResponse(response => response.url().endsWith('/api/v1/experience/portfolio-analyses') &&
+    response.request().method() === 'POST');
+  await analyze.click();
+  const reply = await saved;
+  expect(reply.status()).toBe(201);
+  await page.getByRole('link', { name: 'Gespeicherten Auftrag ansehen' }).click();
+  await expect(page.getByRole('heading', { name: 'Lokale Portfolioanalyse', exact: true })).toBeVisible();
+  const analysisId = decodeURIComponent(new URL(page.url()).pathname.split('/').at(-1) ?? '');
+  expect(analysisId).toMatch(/^analysis:[a-f0-9-]{36}$/);
+  const persistedAnalysis = await read(
+    '/api/v1/experience/portfolio-analyses/' + encodeURIComponent(analysisId),
+  );
+  expect(persistedAnalysis.status()).toBe(200);
+  const analysis = await persistedAnalysis.json();
+  expect(analysis).toMatchObject({
+    schemaVersion: '1', analysisId, version: 1,
+    contextReference: portfolio.contextReference,
+    snapshotId: portfolio.snapshotId, snapshotVersion: portfolio.snapshotVersion,
+    externalExplanationAvailability: 'UNAVAILABLE',
+  });
+  expect(analysis.methodVersion).toBeTruthy();
+  await expect(page.getByRole('heading', { name: 'Abgeschlossen', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Lokale Portfolioanalyse', exact: true })).toBeVisible();
+  const taskReply = await read('/api/v1/experience/tasks/' + encodeURIComponent(analysisId) + selected);
+  expect(taskReply.status()).toBe(200);
+  expect(await taskReply.json()).toMatchObject({
+    sourceType: 'PORTFOLIO_ANALYSIS', runId: null, sourceId: analysis.analysisId, sourceVersion: 1,
+    contextReference: portfolio.contextReference, methodVersion: analysis.methodVersion,
+  });
+  await page.getByRole('link', { name: 'Zurück zu AI-Aufgaben' }).click();
+  await expect(page.getByRole('link', { name: 'Auftrag und Ergebnis ansehen' })).toBeVisible();
+
+  await page.goto('/activity' + selected + '&kind=ANALYSIS');
+  const event = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Lokale Portfolioanalyse gespeichert' }) });
+  await expect(event).toHaveCount(1);
+  await page.reload();
+  await expect(event).toHaveCount(1);
+  await event.getByText('Herkunft und bestätigte Belege', { exact: true }).click();
+  await expect(event.getByText(analysis.analysisId, { exact: false })).toBeVisible();
+  await event.getByRole('link', { name: 'Gebundenen Auftrag öffnen' }).click();
+  await page.getByRole('link', { name: 'Analysebefund öffnen' }).click();
+  await expect(page.getByText('Lokal gespeichert am', { exact: true })).toBeVisible();
+  await expect.poll(() => new URL(page.url()).searchParams.get('analysisId')).toBe(analysis.analysisId);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(external).toEqual([]);
+  expect(writes).toEqual([
+    'POST /api/v1/session',
+    'PUT /api/v1/experience/preferences',
+    'POST /api/v1/demo/runs',
+    'PUT /api/v1/experience/preferences',
+    'POST /api/v1/experience/portfolio-analyses',
+  ]);
+});

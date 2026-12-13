@@ -49,6 +49,6 @@ Eigene Component-/API-/SQL-/Securityprüfungen und betroffene Regressionen mit Q
 
 ## Apply-Status
 
-Nicht begonnen. IEF-01–08 sind technische Voraussetzungen. Die drei menschlichen Prüfungen sind vor Abschluss von IEF-09 durchzuführen (HUMAN_UX_VALIDATION_PENDING).
+IEF-01–08 sind technisch abgeschlossen. Die isolierte Browser- und Laufzeitprüfung für IEF-09 ist begonnen. Offene Pflichtfälle und menschliche Prüfungen sind im Paketnachweis dokumentiert. Die drei menschlichen Prüfungen sind vor Abschluss von IEF-09 durchzuführen (HUMAN_UX_VALIDATION_PENDING).
 
 Prüfevidenz, konkreter Dependencyblocker und Wiederanlauf: `docs/evidence/ief-apply-status.md`. Keine Änderung normativer Anforderungen oder Abnahmeschwellen. Issue und Taskcheckbox bleiben bis zur vollständigen Definition of Done offen.

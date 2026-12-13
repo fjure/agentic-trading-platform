@@ -69,14 +69,13 @@ def host(guest_path=None, expected_marker=None, support_paths=(), guest_args=(),
     postgres_clock, python_clock = [], []
     if clock_mode == "1":
         from tests.integration.paper_clock.runtime import (
-            POSTGRES_IMAGE,
-            PYTHON_IMAGE,
             clock_environment,
+            clock_images,
             shared_offset,
         )
 
+        postgres_image, python_image = clock_images()
         offset = shared_offset()
-        postgres_image, python_image = POSTGRES_IMAGE, PYTHON_IMAGE
 
         def clock_args(python=False):
             return [item for key, value in clock_environment(offset, python=python).items()

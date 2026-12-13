@@ -239,12 +239,20 @@ def host(
             env=env,
             capture_output=True,
             encoding="utf-8",
-            timeout=240,
+            timeout=300,
         )
         env.pop("APF_BROWSER_ACTIVATION" if agent else "RESEARCH_BROWSER_ACTIVATION", None)
-        public = result.stdout + result.stderr
-        for private in (activation, CANARY):
-            public = public.replace(private, "[redacted synthetic input]")
+        def redacted(value):
+            for private in (activation, CANARY):
+                value = value.replace(private, "[redacted synthetic input]")
+            return re.sub(
+                r"(atl_session=)[A-Za-z0-9_-]+", r"\1[redacted synthetic session]", value
+            )
+
+        if junitxml is not None and Path(junitxml).is_file():
+            path = Path(junitxml)
+            path.write_text(redacted(path.read_text(encoding="utf-8")), encoding="utf-8")
+        public = redacted(result.stdout + result.stderr)
         encoding = sys.stdout.encoding or "utf-8"
         public = public.strip().encode(encoding, errors="backslashreplace").decode(encoding)
         print(public, flush=True)

@@ -6,6 +6,7 @@ import json
 import os
 import queue
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -18,6 +19,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ORIGIN = "http://127.0.0.1:4220"
 CANARIES = ("synthetic-paper-browser-key", "synthetic-paper-browser-secret")
+
+
+def browser_node():
+    pinned = ROOT / ".tooling/contracts/node/node-v22.23.3-win-x64/node.exe"
+    node = str(pinned) if pinned.is_file() else shutil.which("node")
+    if node is None or subprocess.check_output(
+        [node, "--version"], text=True, timeout=5,
+    ).strip() != "v22.23.3":
+        raise RuntimeError("Node v22.23.3 is required for the isolated Paper browser")
+    return node
 
 
 def relay():
@@ -38,12 +49,13 @@ def relay():
 
 def host():
     from tests.integration.paper_clock.runtime import (
-        POSTGRES_IMAGE,
-        PYTHON_IMAGE,
         clock_environment,
+        clock_images,
         shared_offset,
     )
 
+    node = browser_node()
+    postgres_image, python_image = clock_images()
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 4220))
     identity = "atl-paper-browser-" + uuid.uuid4().hex[:20]
@@ -69,7 +81,9 @@ def host():
     crash = os.environ.get("PAPER_BROWSER_CRASH", "0")
     model = os.environ.get("PAPER_BROWSER_MODEL", "0")
     submit_crash = os.environ.get("PAPER_BROWSER_SUBMIT_CRASH", "0")
-    if crash not in {"0", "1"} or model not in {"0", "1"} or submit_crash not in {"0", "1"}:
+    experience = os.environ.get("PAPER_BROWSER_EXPERIENCE", "0")
+    scenarios = (crash, model, submit_crash, day_boundary, experience)
+    if any(value not in {"0", "1"} for value in scenarios) or scenarios.count("1") > 1:
         raise ValueError("invalid isolated crash scenario")
     try:
         docker("network", "create", "--internal", network)
@@ -83,7 +97,7 @@ def host():
             "--env", "POSTGRES_USER=lab_migration", "--env", "POSTGRES_DB=lab",
             "--env", "POSTGRES_HOST_AUTH_METHOD=trust",
             "--env", "POSTGRES_INITDB_ARGS=--encoding=UTF8 --locale=C.UTF-8",
-            *environment(clock_environment(offset)), POSTGRES_IMAGE,
+            *environment(clock_environment(offset)), postgres_image,
         )
         created.append(("container", postgres))
         for _ in range(60):
@@ -106,6 +120,7 @@ def host():
             "--env", "PAPER_BROWSER_DAY_BOUNDARY=" + day_boundary,
             "--env", "PAPER_BROWSER_MODEL=" + model,
             "--env", "PAPER_BROWSER_SUBMIT_CRASH=" + submit_crash,
+            "--env", "PAPER_BROWSER_EXPERIENCE=" + experience,
             *environment(clock_environment(offset, python=True)),
         ]
         for source, target in (
@@ -123,7 +138,10 @@ def host():
              "/opt/lab/paper_browser_execution.py"),
         ):
             command.extend(("--mount", f"type=bind,source={source},target={target},readonly"))
-        command.extend(("--entrypoint", "python", PYTHON_IMAGE, "-u",
+        if experience == "1":
+            command.extend(("--mount", f"type=bind,source={ROOT / 'contracts'},"
+                            "target=/opt/lab/contracts,readonly"))
+        command.extend(("--entrypoint", "python", python_image, "-u",
                         "paper_browser_support.py", "guest"))
         child = subprocess.Popen(
             command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -160,9 +178,10 @@ def host():
         env.update(
             PAPER_BROWSER_CONTAINER=application, PAPER_BROWSER_PYTHON=sys.executable,
             PAPER_BROWSER_ACTIVATION=activation, PLAYWRIGHT_NO_COPY_PROMPT="1",
+            PAPER_BROWSER_CLOCK_OFFSET=offset,
         )
         result = subprocess.run(
-            [str(ROOT / ".tooling/contracts/node/node-v22.23.3-win-x64/node.exe"),
+            [node,
              str(ROOT / "apps/dashboard/node_modules/@playwright/test/cli.js"),
              "test", "--config", "playwright.paper.config.ts"],
             cwd=ROOT, env=env, capture_output=True, text=True, timeout=300,
@@ -189,6 +208,8 @@ def host():
             if model == "1" else \
             "PASS SQL: actual submit SIGKILL, lookup recovery and financial fill" \
             if submit_crash == "1" else \
+            "PASS SQL: guided browser operation, deterministic risk and one booked fill" \
+            if experience == "1" else \
             "PASS SQL: real browser Paper lifecycle, financial recovery and isolation"
         if proof != expected:
             if re.fullmatch(

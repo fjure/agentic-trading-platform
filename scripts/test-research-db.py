@@ -40,6 +40,14 @@ ROLE_TESTS = (
     "tests/security/test_execution_isolation.py::"
     "test_actual_worker_role_and_unsafe_modes_never_contact_broker",
 )
+IEF_GUARD_TESTS = (
+    "tests/integration/test_arp_model_attempts.py",
+    "tests/integration/test_arp_provider_smoke.py",
+    "tests/integration/test_quant_operator_approval.py",
+    "tests/integration/test_paper_guided_sql.py",
+    "tests/recovery/test_arp_dispatch_recovery.py",
+    "tests/integration/test_readiness_storage.py",
+)
 
 
 def run(args, *, env=None, timeout=900, quiet=False, check=True):
@@ -108,7 +116,16 @@ secrets:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--junitxml", required=True, type=Path)
-    parser.add_argument("--roles-only", action="store_true", help="Run the four SQL role cases.")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--roles-only", action="store_true", help="Run the SQL role cases.")
+    selection.add_argument(
+        "--ief-demo-browser", action="store_true",
+        help="Exercise IEF-09 J1 and J2 with a production Angular build and isolated PostgreSQL.",
+    )
+    selection.add_argument(
+        "--ief-runtime-guards", action="store_true",
+        help="Exercise persisted IEF-09 failure paths without production providers.",
+    )
     args = parser.parse_args()
     junit = args.junitxml.resolve()
     junit.unlink(missing_ok=True)
@@ -120,10 +137,12 @@ def main() -> int:
             "--file", "infra/compose/compose.yaml", "--file", str(directory / "postgres.yaml"),
         ]
         try:
-            status = provision_and_test(
-                project, directory, junit, compose,
-                tests=ROLE_TESTS if args.roles_only else TESTS,
-            )
+            tests = ROLE_TESTS if args.roles_only else TESTS
+            if args.ief_demo_browser:
+                tests = ("tests/integration/test_ief_demo_browser.py",)
+            elif args.ief_runtime_guards:
+                tests = IEF_GUARD_TESTS
+            status = provision_and_test(project, directory, junit, compose, tests=tests)
             # A pytest usage or collection failure represents an incomplete test run.
             status = 0 if status == 0 else 1
         except (OSError, RuntimeError, subprocess.SubprocessError):

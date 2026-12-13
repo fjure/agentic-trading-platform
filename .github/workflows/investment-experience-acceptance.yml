@@ -1,0 +1,181 @@
+name: Investment Experience acceptance
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+    branches: [main]
+  push:
+    branches: [main, 'codex/ptv-115-ief-*']
+    tags: ['v*']
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: IEF production Angular build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.23.3'
+      - run: |
+          npm --prefix apps/dashboard ci --no-audit --no-fund
+          npm --prefix apps/dashboard run build
+          python3 scripts/check-research-browser-build.py record apps/dashboard/dist/dashboard
+          python3 scripts/record-ief-experience-evidence.py build \
+            --expected-sha "$GITHUB_SHA" --output "$RUNNER_TEMP/ief-build"
+      - uses: actions/upload-artifact@043fb46d1a93c77ae656e7c1c64a875d1fc6a0a
+        with:
+          name: ief-angular-build
+          path: |
+            apps/dashboard/dist/dashboard/browser
+            apps/dashboard/dist/dashboard/research-build.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@043fb46d1a93c77ae656e7c1c64a875d1fc6a0a
+        with:
+          name: ief-evidence-build
+          path: ${{ runner.temp }}/ief-build
+          if-no-files-found: error
+          retention-days: 7
+
+  suites:
+    name: IEF ${{ matrix.family }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [demo, research, paper, guards]
+    env:
+      IEF_FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.23.3'
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.13.16'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ief-angular-build
+          path: apps/dashboard/dist/dashboard
+      - name: Install locked test tools
+        run: |
+          python -m pip install uv==0.13.0
+          uv sync --frozen --python python --no-python-downloads
+          .venv/bin/python scripts/check-research-browser-build.py check apps/dashboard/dist/dashboard
+          if [[ "$IEF_FAMILY" != research ]]; then
+            npm --prefix apps/dashboard ci --no-audit --no-fund
+            node apps/dashboard/node_modules/@playwright/test/cli.js install --with-deps chromium
+          fi
+      - name: Run isolated journey cases
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/ief-raw"
+          mkdir -p "$output"
+          case "$IEF_FAMILY" in
+            demo)
+              .venv/bin/python scripts/test-research-db.py --ief-demo-browser \
+                --junitxml "$output/demo.xml"
+              ;;
+            research)
+              .venv/bin/python scripts/test-research-browser.py --use-ci-build \
+                --junitxml "$output/research.xml"
+              ;;
+            paper)
+              .venv/bin/python scripts/test-ief-paper.py --output "$output"
+              ;;
+            guards)
+              .venv/bin/python -m pytest -q --show-capture=no \
+                tests/contracts/test_investment_activity.py \
+                tests/security/test_agent_research_relay.py \
+                tests/security/test_execution_isolation.py::test_live_is_not_a_supported_mode \
+                tests/unit/test_ief_frontend_boundary.py \
+                tests/unit/test_ief_experience_evidence.py \
+                --junitxml "$output/guards.xml"
+              .venv/bin/python scripts/test-research-db.py --ief-runtime-guards \
+                --junitxml "$output/guards-db.xml"
+              PLAYWRIGHT_JUNIT_OUTPUT_FILE="$output/guards-browser.xml" \
+                node apps/dashboard/node_modules/@playwright/test/cli.js test \
+                --config playwright.config.ts --reporter=junit \
+                ief-accessibility.spec.ts ief-cockpit.spec.ts ief-prototype.spec.ts
+              ;;
+          esac
+      - name: Bind sanitized test evidence to this build
+        if: always() && !cancelled()
+        run: |
+          set -euo pipefail
+          raw="$RUNNER_TEMP/ief-raw"
+          reports=(--junit "$raw/$IEF_FAMILY.xml")
+          if [[ "$IEF_FAMILY" == guards || "$IEF_FAMILY" == paper ]]; then
+            reports+=(--junit "$raw/$IEF_FAMILY-browser.xml")
+          fi
+          if [[ "$IEF_FAMILY" == guards ]]; then
+            reports+=(--junit "$raw/guards-db.xml")
+          fi
+          .venv/bin/python scripts/record-ief-experience-evidence.py report \
+            --expected-sha "$GITHUB_SHA" --output "$RUNNER_TEMP/ief-report" \
+            --family "$IEF_FAMILY" "${reports[@]}"
+      - uses: actions/upload-artifact@043fb46d1a93c77ae656e7c1c64a875d1fc6a0a
+        if: always() && !cancelled()
+        with:
+          name: ief-evidence-${{ matrix.family }}
+          path: ${{ runner.temp }}/ief-report/${{ matrix.family }}.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  acceptance:
+    name: IEF required offline evidence
+    needs: [build, suites]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: ief-evidence-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/ief-evidence
+      - name: Validate every required journey result
+        if: always()
+        env:
+          IEF_BUILD_RESULT: ${{ needs.build.result }}
+          IEF_SUITES_RESULT: ${{ needs.suites.result }}
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/ief-evidence"
+          mkdir -p "$evidence"
+          if [[ "$IEF_BUILD_RESULT" != success || "$IEF_SUITES_RESULT" != success ]]; then
+            printf '%s\n' '{"schemaVersion":1,"status":"blocked","reason":"required_job_failed"}' \
+              > "$evidence/result.json"
+            exit 1
+          fi
+          python3 scripts/record-ief-experience-evidence.py seal \
+            --expected-sha "$GITHUB_SHA" --output "$evidence"
+          python3 scripts/check-ief-experience-evidence.py \
+            --expected-sha "$GITHUB_SHA" --root "$evidence" \
+            --evidence "$evidence/bundle.json" --output "$evidence/result.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77ae656e7c1c64a875d1fc6a0a
+        if: always() && !cancelled()
+        with:
+          name: ief-sealed-evidence
+          path: ${{ runner.temp }}/ief-evidence
+          if-no-files-found: error
+          retention-days: 7

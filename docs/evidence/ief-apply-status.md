@@ -18,7 +18,7 @@ Verifizierter Remote-main und lokaler Issue-Branch-HEAD: `82139cd2f4a87d88b92612
 | IEF-06 / #112 | Technisch abgeschlossen und nach main integriert. [Paketnachweis](ief-06.md) | Die menschliche Prüfung gehört zu IEF-09. |
 | IEF-07 / #113 | Technisch abgeschlossen und nach main integriert. [Paketnachweis](ief-07.md) | Die integrierte menschliche Prüfung gehört zu IEF-09. |
 | IEF-08 / #114 | Technisch abgeschlossen und nach main integriert. [Paketnachweis](ief-08.md) | Die integrierte menschliche Prüfung gehört zu IEF-09. |
-| IEF-09 / #115 | Nicht ausgeführt; keine integrierte J1–J6-Abnahme behauptet | IEF-01–08; danach echte Angular/API/tempPG/Runtime-Gates und alle drei menschlichen Prüfungen IEF-T-C06, IEF-T-O05 und IEF-T-C08 |
+| IEF-09 / #115 | Integrierte Browser- und Laufzeitprüfung begonnen. [Paketnachweis](ief-09.md) | Vollständiger technischer Pflichtnachweis und alle drei menschlichen Prüfungen IEF-T-C06, IEF-T-O05 und IEF-T-C08 |
 
 IEF-01–08 werden nach ihren technischen Kriterien abgeschlossen. IEF-09 bündelt alle drei menschlichen Prüfungen gemäß ux-validation.md. Sie bleiben zusätzliche Voraussetzungen für die Produktfreigabe.
 

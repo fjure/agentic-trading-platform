@@ -5,6 +5,7 @@ import type {
   AgentQuantApprovalPageV1,
   AgentReportPageV1,
   AgentRunV1,
+  InvestmentActivityPageV1,
   ProcessingStatusV1,
 } from '../../apps/dashboard/src/app/api/generated/control-api/model/models';
 
@@ -14,6 +15,7 @@ const agent = '/api/v1/research/agent';
 const title = 'Synthetische Quartalsanalyse';
 const original = 'Erholen sich Technologieaktien nach enttäuschenden Quartalszahlen?';
 const trigger = 'Quartalszahlen unter den Erwartungen';
+const localResearchQuestion = 'Erholen sich Techaktien nach starken Kursrückgängen binnen einer Woche?';
 
 test.skip(!activation || !expert || !process.env.RESEARCH_BROWSER_CONTAINER,
   'Requires the isolated APF browser owner with the real Control API, Relay and PostgreSQL.');
@@ -25,7 +27,7 @@ function posted(page: Page, path: string) {
 }
 
 async function read<T>(page: Page, path: string): Promise<T> {
-  const response = await page.request.get(path);
+  const response = await page.request.get(path, { headers: { Connection: 'close' } });
   expect(response.status()).toBe(200);
   return await response.json() as T;
 }
@@ -37,10 +39,18 @@ async function selectedIdea(page: Page): Promise<AgentIdeaVersionV1> {
 }
 
 test('the real browser confirms a persisted hypothesis after explicit consent to the exact send preview', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await page.goto('/');
   await page.getByLabel('Aktivierungscode', { exact: true }).fill(activation!);
   await page.getByRole('button', { name: 'Sitzung aktivieren', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Research Companion öffnen', exact: true })).toBeVisible();
+  await page.goto('/strategies');
+  await page.getByRole('link', { name: 'Strategie verstehen: EMA-Kreuzung' }).click();
+  await expect(page.getByRole('heading', { name: 'EMA-Kreuzung', exact: true })).toBeVisible();
+  const strategyUrl = page.url();
+  await expect(page.getByRole('heading', { name: 'Paper-Eignung prüfen' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Zur manuellen Paper-Vorbereitung' })).toHaveCount(0);
+  await page.goto('/');
   await page.getByRole('button', { name: 'Research Companion öffnen', exact: true }).click();
   const companion = page.locator('atl-agent-companion');
   const discovered = companion.getByRole('button', { name: 'Does the market recover after a decline?' });
@@ -189,7 +199,7 @@ test('the real browser confirms a persisted hypothesis after explicit consent to
 
   // The local path adds no requests to the three authorized sends.
   await companion.getByLabel('Titel', { exact: true }).fill('Lokale Anschlussfrage');
-  await companion.getByLabel('Forschungsfrage', { exact: true }).fill('Wie lang ist die nächste Handelswoche?');
+  await companion.getByLabel('Forschungsfrage', { exact: true }).fill(localResearchQuestion);
   const localSavedResponse = posted(page, agent + '/ideas');
   await companion.getByRole('button', { name: 'Forschungsfrage speichern', exact: true }).click();
   const localSaved = await localSavedResponse;
@@ -233,6 +243,47 @@ test('the real browser confirms a persisted hypothesis after explicit consent to
   const localProposal = (await read<AgentDialogueV1>(page, localDialogue)).turns.at(-1)?.proposal;
   expect(localProposal?.interpretation.hypothesis.measurementHorizon)
     .toBe('Fünf Handelstage');
+  const answers: Record<string, string> = {
+    MARKET: 'Einzelaktien im Nasdaq 100',
+    TRIGGER: 'Kursverlust von acht Prozent innerhalb von fünf Handelstagen',
+    SIGNAL: 'Erster Schlusskurs nach dem definierten Rückgang',
+    OBSERVATION_WINDOW: 'Fünf Handelstage vor dem Signal',
+    TARGET: 'Drei Prozent Erholung ab dem Signal',
+    BENCHMARK: 'Nasdaq 100',
+    EVALUATION_CRITERION: 'Höhere Rendite als die Benchmark nach 0,1 Prozent Kosten',
+  };
+  for (const question of localTurn.localQuestions) {
+    if (!answers[question.field]) continue;
+    const form = companion.locator('form').filter({
+      has: page.getByLabel(question.question, { exact: true }),
+    }).filter({
+      has: page.getByRole('button', { name: 'Lokal beantworten', exact: true })
+        .and(page.locator(':enabled')),
+    });
+    await form.getByLabel(question.question, { exact: true }).fill(answers[question.field]);
+    const replied = posted(page, localPath);
+    await form.getByRole('button', { name: 'Lokal beantworten', exact: true }).click();
+    expect((await replied).status()).toBe(202);
+    await page.reload();
+  }
+  const localSelection = companion.locator('form').filter({
+    has: page.getByRole('button', { name: 'Auswahl als Hypothese bestätigen' }),
+  }).last();
+  const localConfirm = localSelection.getByRole('button', { name: 'Auswahl als Hypothese bestätigen' });
+  const localFields = localSelection.getByRole('checkbox');
+  await expect(localFields).toHaveCount(8);
+  for (const field of await localFields.all()) await field.check();
+  const confirmedLocally = posted(page, localDialogue + '/decisions');
+  await localConfirm.click();
+  expect((await confirmedLocally).status()).toBe(200);
+  await expect(companion.getByRole('heading', { name: 'Testbarkeit', exact: true })).toBeVisible();
+  const assessed = await selectedIdea(page);
+  expect(['INSUFFICIENT_DATA', 'REQUIRES_NEW_STRATEGY', 'UNSUPPORTED'])
+    .toContain(assessed.testability?.classification);
+  await page.reload();
+  await expect(companion.getByRole('heading', { name: 'Lokale Anschlussfrage', exact: true })).toBeVisible();
+  expect((await selectedIdea(page)).originalText).toBe(localResearchQuestion);
+  expect((await selectedIdea(page)).experimentDraftIds).toEqual([]);
 
   const quantTitle = 'Synthetische EMA-Forschungsfrage';
   const quantQuestion = 'Wie schneidet der EMA-Kreuzungspunkt gegen Buy-and-Hold ab?';
@@ -329,4 +380,41 @@ test('the real browser confirms a persisted hypothesis after explicit consent to
   await expect(companion.getByRole('heading', { name: 'Holdout' })).toBeVisible();
   await page.reload();
   await expect(companion.getByRole('heading', { name: 'Holdout' })).toBeVisible();
+
+  const activityPath = '/api/v1/experience/activity?context=RESEARCH';
+  const runs = await read<InvestmentActivityPageV1>(page, activityPath + '&kind=RUN&limit=100');
+  const decisions = runs.items.filter(item => item.sourceReference.id === approval.approvalId);
+  expect(decisions.map(item => [item.sourceStatus, item.sourceReference.version]))
+    .toEqual([['APPROVAL_APPROVED', 2], ['APPROVAL_REQUESTED', 1]]);
+  expect(decisions[0].actorId).toBe('local-operator');
+  expect(decisions[0].relatedReferences).toEqual(
+    [{ kind: 'RUN', id: approval.binding.runId, version: approval.binding.runVersion }],
+  );
+  const writes: string[] = [];
+  page.on('request', request => {
+    if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method())) {
+      writes.push(new URL(request.url()).pathname);
+    }
+  });
+  const reportActivity = '/activity?context=RESEARCH&kind=REPORT';
+  await page.goto(reportActivity);
+  const reportRefs = [report.reportId, encodeURIComponent(report.reportId)]
+    .map(id => `a[href*="researchReport=${id}&"][href*="researchReportVersion=${report.reportVersion}"]`)
+    .join(',');
+  const exactReport = page.getByRole('link', { name: 'Versionierten Bericht öffnen' })
+    .and(page.locator(reportRefs));
+  await expect(exactReport).toHaveCount(1);
+  await exactReport.click();
+  await expect(companion.getByRole('heading', { name: 'Holdout' })).toBeVisible();
+
+  await page.goto(strategyUrl);
+  await expect(page.getByRole('heading', { name: 'Historische Evidenz' })).toBeVisible();
+  await expect(page.locator('.strategy-shell details.entry').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Zur manuellen Paper-Vorbereitung' })).toHaveCount(0);
+
+  await page.context().clearCookies({ name: 'atl_session' });
+  await page.goto(reportActivity);
+  await expect(page.getByRole('link', { name: 'Zur lokalen Anmeldung' })).toBeVisible();
+  await expect(exactReport).toHaveCount(0);
+  expect(writes).toEqual([]);
 });

@@ -12,6 +12,7 @@ import logging
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -23,6 +24,13 @@ CANARIES = ("synthetic-demo-canary-key", "synthetic-demo-canary-secret")
 SQL_PROOF = (
     "PASS SQL: 3 runs; 2 fills; 95/195 USD cash; failed risk paused; normal ledger unchanged"
 )
+
+
+SQL_PROOF_IEF = (
+    "PASS SQL J1/J2: one owned Demo run, one immutable local analysis and receipt; "
+    "zero provider setup or research runs; normal financial ledger unchanged"
+)
+IEF_TITLE = "IEF-09 Demo J1/J2"
 
 
 def relay():
@@ -46,11 +54,23 @@ def relay():
         server.serve_forever(poll_interval=0.5)
 
 
-def host():
+def host(*, ief=False):
     import socket
     import uuid
 
-    from tests.integration.ledger_support import GROUPS, _admin
+    from tests.integration.ledger_support import (
+        GROUPS,
+        _admin,
+        ensure_role_test_groups,
+        guest_target,
+    )
+
+    if ief and not os.environ.get("ATL_RESEARCH_TEST_POSTGRES"):
+        raise RuntimeError(
+            "IEF browser acceptance requires the explicitly isolated PostgreSQL owner"
+        )
+    network, image = guest_target("agentic-trading-lab-dev-build-smoke:latest")
+    expected = SQL_PROOF_IEF if ief else SQL_PROOF
 
     # Refuse an occupied acceptance port before any test mutation. Never stop it.
     with socket.socket() as probe:
@@ -63,14 +83,7 @@ def host():
     databases = []
     created_role = False
     try:
-        _admin(
-            "\n".join(
-                f"DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='{group}') "
-                f"THEN CREATE ROLE {group} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT; "
-                "END IF; END $$;"
-                for group in GROUPS
-            )
-        )
+        ensure_role_test_groups()
         _admin(
             f"CREATE ROLE {name} LOGIN CREATEDB NOSUPERUSER NOCREATEROLE NOINHERIT "
             f"PASSWORD '{password}';"
@@ -93,7 +106,7 @@ def host():
             "--name",
             name,
             "--network",
-            "agentic-trading-lab-dev_local",
+            network,
             "--read-only",
             "--cap-drop",
             "ALL",
@@ -109,13 +122,12 @@ def host():
         for source, target in (
             (ROOT / "packages", "/opt/lab/packages"),
             (ROOT / "services", "/opt/lab/services"),
+            (ROOT / "contracts/schemas", "/opt/lab/contracts/schemas"),
             (ROOT / "apps/dashboard/dist/dashboard/browser", "/opt/lab/dashboard"),
             (Path(__file__).resolve(), "/opt/lab/test_guest.py"),
         ):
             command.extend(("--mount", f"type=bind,source={source},target={target},readonly"))
-        command.extend(
-            ("agentic-trading-lab-dev-build-smoke:latest", "-u", "test_guest.py", "guest")
-        )
+        command.extend((image, "-u", "test_guest.py", "guest"))
         child = subprocess.Popen(
             command,
             stdin=subprocess.PIPE,
@@ -124,7 +136,15 @@ def host():
             text=True,
         )
         child.stdin.write(
-            json.dumps({"database": name, "normal": normal, "username": name, "password": password})
+            json.dumps(
+                {
+                    "database": name,
+                    "normal": normal,
+                    "username": name,
+                    "password": password,
+                    "ief": ief,
+                }
+            )
             + "\n"
         )
         child.stdin.flush()
@@ -137,16 +157,31 @@ def host():
         if ready.get("ready") is not True:
             raise RuntimeError("isolated API guest unavailable")
         env = os.environ.copy()
+        activation = ready.pop("activationCode")
         env.update(
             DEMO_BROWSER_CONTAINER=name,
             DEMO_BROWSER_PYTHON=sys.executable,
-            DEMO_BROWSER_ACTIVATION=ready.pop("activationCode"),
+            DEMO_BROWSER_ACTIVATION=activation,
             PLAYWRIGHT_NO_COPY_PROMPT="1",
         )
-        node = ROOT / ".tooling/contracts/node/node-v22.23.3-win-x64/node.exe"
+        pinned = ROOT / ".tooling/contracts/node/node-v22.23.3-win-x64/node.exe"
+        node = str(pinned) if pinned.is_file() else shutil.which("node")
+        if not node:
+            raise RuntimeError("pinned browser Node executable unavailable")
         cli = ROOT / "apps/dashboard/node_modules/@playwright/test/cli.js"
+        command = [
+            node,
+            str(cli),
+            "test",
+            "--config",
+            "playwright.demo.config.ts",
+            "--grep" if ief else "--grep-invert",
+            IEF_TITLE,
+        ]
+        if env.get("PLAYWRIGHT_JUNIT_OUTPUT_FILE"):
+            command.append("--reporter=list,junit")
         result = subprocess.run(
-            [str(node), str(cli), "test", "--config", "playwright.demo.config.ts"],
+            command,
             cwd=ROOT,
             env=env,
             capture_output=True,
@@ -157,15 +192,32 @@ def host():
         env.pop("DEMO_BROWSER_ACTIVATION", None)
         # A reporter must not accidentally retain synthetic credential values.
         public = result.stdout + result.stderr
-        for value in (*CANARIES, password):
+        for value in (*CANARIES, password, activation):
             public = public.replace(value, "[redacted test input]")
+        report_path = env.get("PLAYWRIGHT_JUNIT_OUTPUT_FILE")
+        if report_path:
+            report = Path(report_path)
+            if not report.is_absolute():
+                report = ROOT / report
+            if not report.is_file():
+                raise RuntimeError("actual browser JUnit report was not produced")
+            sanitized = report.read_text(encoding="utf-8")
+            for value in (*CANARIES, password, activation):
+                sanitized = sanitized.replace(value, "[redacted test input]")
+            sanitized = re.sub(
+                r"(atl_session=)[A-Za-z0-9_-]+", r"\1[redacted synthetic session]", sanitized,
+            )
+            report.write_text(sanitized, encoding="utf-8")
+        public = re.sub(
+            r"(atl_session=)[A-Za-z0-9_-]+", r"\1[redacted synthetic session]", public,
+        )
         print(public.strip(), flush=True)
         if result.returncode:
             raise RuntimeError("actual browser acceptance failed")
         child.stdin.write("verify\n")
         child.stdin.flush()
         proof = child.stdout.readline().strip()
-        if proof != SQL_PROOF:
+        if proof != expected:
             if re.fullmatch(r"FAIL SQL [A-Za-z]+ at [0-9]+", proof):
                 print(proof, flush=True)
             raise RuntimeError("actual PostgreSQL verification failed; diagnostics redacted")
@@ -212,15 +264,18 @@ def guest():
 
     from packages.persistence import PostgresLedger
     from services.control_api.app import create_app
-    from services.control_api.auth import LocalAuth
+    from services.control_api.auth import AuthDenied, LocalAuth
     from services.control_api.backend import ControlBackend
     from services.control_api.events import EventFeed
+    from services.control_api.investment_analysis_store import InvestmentAnalysisStore
+    from services.control_api.investment_preferences_store import InvestmentPreferencesStore
     from services.control_api.migrations.ledger_schema_v1 import TABLE_NAMES
     from services.control_api.snapshot import SnapshotReader
     from services.control_api.trading_profile import TradingProfileBackend
-    from services.demo.coordinator import DemoCoordinator
+    from services.demo.coordinator import DemoCoordinator, DemoError
     from services.demo.storage import financial_engine
     from services.runtime.api import create_bridge
+    from services.runtime.config import DATABASES
     from services.runtime.provision import seed
     from services.setup.app import create_app as setup_app
     from services.setup.client import FixedSetupClient
@@ -240,6 +295,9 @@ def guest():
         hide_parameters=True,
     )
     normal = create_engine(engine.url.set(database=value["normal"]), hide_parameters=True)
+    # The real Fake read checks its configured database identity. Bind it to this
+    # generated comparison database only inside the disposable test guest.
+    DATABASES["lab"] = value["normal"]
     config = Config()
     config.set_main_option("script_location", "/opt/lab/services/control_api/migrations")
     with normal.begin() as connection:
@@ -278,7 +336,16 @@ def guest():
         connection.commit()
 
     ledger = PostgresLedger(engine=api_engine)
-    coordinator = DemoCoordinator(engine)
+    class BrowserDemoCoordinator(DemoCoordinator):
+        def portfolio(self, run_id, actor, trace):
+            try:
+                return super().portfolio(run_id, actor, trace)
+            except DemoError as error:
+                # The in-process fixture preserves the production DemoClient boundary.
+                status = error.status if error.status in (400, 404, 409) else 503
+                raise AuthDenied(status, error.code) from None
+
+    coordinator = BrowserDemoCoordinator(engine)
     auth = LocalAuth(ORIGIN, transport_origin="http://127.0.0.1:8001")
     activation = auth.issue_activation_code()
     servers = []
@@ -314,12 +381,16 @@ def guest():
         class LoopbackSetup(FixedSetupClient):
             _base = "http://127.0.0.1:8011"
 
+        supervisor = SnapshotReader(ledger, "paper", account_alias="isolated-normal")
         canonical = create_app(
             auth=auth,
             backend=ControlBackend(ledger, "paper"),
-            supervisor=SnapshotReader(ledger, "paper", account_alias="isolated-normal"),
+            supervisor=supervisor,
             events=EventFeed(ledger, "paper"),
             demo=coordinator,
+            fake_portfolio=supervisor,
+            preferences=InvestmentPreferencesStore(ledger),
+            investment_analyses=InvestmentAnalysisStore(ledger),
             setup=LoopbackSetup(),
             trading_profile=TradingProfileBackend(ledger, "paper"),
             health=lambda: {"status": "HEALTHY", "checks": {"DATABASE": "HEALTHY"}},
@@ -332,6 +403,36 @@ def guest():
             if sys.stdin.readline().strip() != "verify":
                 raise RuntimeError("browser owner ended before SQL acceptance")
             rows = coordinator.list_runs()["items"]
+            if value.get("ief") is True:
+                assert len(rows) == 1 and rows[0]["status"] == "SUCCEEDED"
+                assert storage.status() == {
+                    provider: {"status": "UNCONFIGURED", "restartRequired": False}
+                    for provider in ("alpaca", "jev")
+                }
+                with normal.connect() as connection:
+                    analysis = connection.execute(
+                        text("SELECT document FROM investment_experience.analyses")
+                    ).scalar_one()
+                    assert analysis["contextReference"] == {
+                        "context": "DEMO",
+                        "namespace": "demo",
+                        "demoRunId": rows[0]["runId"],
+                    }
+                    assert (
+                        connection.execute(
+                            text("SELECT analysis_id FROM investment_experience.analysis_receipts")
+                        ).scalar_one()
+                        == analysis["analysisId"]
+                    )
+                    assert (
+                        connection.execute(
+                            text("SELECT count(*) FROM agent_research.runs")
+                        ).scalar_one()
+                        == 0
+                    )
+                assert fingerprint() == before
+                print(SQL_PROOF_IEF, flush=True)
+                return
             assert len(rows) == 3
             successful = {
                 Decimal(row["initialBudget"]): row for row in rows if row["status"] == "SUCCEEDED"

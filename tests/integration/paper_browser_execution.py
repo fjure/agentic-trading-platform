@@ -142,7 +142,9 @@ def execution(private_root: Path):
         schedule(coordinator.command_tick, 0.5)
         schedule(coordinator.heartbeat_tick, 1)
         schedule(coordinator.cancel_tick, 0.5)
-        schedule(coordinator.recovery_tick, 1)
+        # Leave room for deliberate browser confirmation of a single quote revision.
+        recovery_interval = 8 if os.environ.get("PAPER_BROWSER_EXPERIENCE") == "1" else 1
+        schedule(coordinator.recovery_tick, recovery_interval)
         if sys.stdin.readline().strip() != "stop":
             raise ValueError("SYNTHETIC_STOP_REQUIRED")
     finally:

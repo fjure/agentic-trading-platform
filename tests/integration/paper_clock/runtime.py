@@ -1,6 +1,8 @@
 """Shared moving UTC offset for disposable, explicitly selected test processes."""
 
+import os
 import re
+import subprocess
 from datetime import UTC, datetime
 
 VERSION = "0.9.13"
@@ -26,6 +28,37 @@ POSTGRES_BASE = (
     "postgres:18.6-trixie@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336"
 )
 DEFAULT_TARGET = datetime(2026, 10, 26, 14, 30, 5, tzinfo=UTC)
+
+
+def clock_images():
+    """Use local immutable pins or verify a CI-built pair with the same clock artifacts."""
+    selected = tuple(os.environ.get(key) for key in (
+        "PAPER_TEST_CLOCK_POSTGRES_IMAGE", "PAPER_TEST_CLOCK_PYTHON_IMAGE",
+    ))
+    if selected == (None, None):
+        return POSTGRES_IMAGE, PYTHON_IMAGE
+    if any(not isinstance(image, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", image)
+           for image in selected):
+        raise ValueError("both isolated clock images must be local immutable image IDs")
+    hash_root = "/opt/test-clock/"
+    libraries = [hash_root + library for library in LIBRARY_SHA256]
+    hashes = [f"{digest}  {hash_root}{library}" for library, digest in LIBRARY_SHA256.items()]
+    for image in selected:
+        labels = subprocess.check_output([
+            "docker", "image", "inspect", image, "--format",
+            '{{.Id}} {{index .Config.Labels "org.agentic-trading-lab.test-only"}} '
+            '{{index .Config.Labels "org.agentic-trading-lab.clock-source"}}',
+        ], text=True, timeout=30, stderr=subprocess.DEVNULL).strip()
+        if labels != f"{image} paper-process-clock {COMMIT}":
+            raise RuntimeError("isolated image identity or clock labels differ")
+        verified = subprocess.check_output([
+            "docker", "run", "--rm", "--pull=never", "--network=none", "--cap-drop=ALL",
+            "--read-only", "--security-opt=no-new-privileges:true", "--entrypoint", "sha256sum",
+            image, *libraries,
+        ], text=True, timeout=30, stderr=subprocess.DEVNULL).strip().splitlines()
+        if verified != hashes:
+            raise RuntimeError("isolated process-clock libraries differ")
+    return selected
 
 
 def shared_offset(target_utc=None):

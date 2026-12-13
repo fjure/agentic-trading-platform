@@ -4,6 +4,7 @@ import { defineConfig } from './apps/dashboard/node_modules/@playwright/test/ind
 // Never attach this acceptance suite to an already running user application.
 const python = process.env.PAPER_BROWSER_PYTHON;
 const owned = !!process.env.PAPER_BROWSER_CONTAINER && !!python && !!process.env.PAPER_BROWSER_ACTIVATION;
+const junit = process.env.PAPER_BROWSER_JUNIT;
 if (owned && /["\r\n&|<>^%]/.test(python!)) throw new Error('Invalid isolated Paper browser Python path.');
 process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
 
@@ -15,7 +16,7 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   retries: 0,
-  reporter: [['list']],
+  reporter: junit ? [['list'], ['junit', { outputFile: junit }]] : [['list']],
   outputDir: './.tooling/output/playwright-paper-real',
   preserveOutput: 'never',
   use: {

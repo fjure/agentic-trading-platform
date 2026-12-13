@@ -9,10 +9,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from tests.integration.paper_clock.runtime import (
-    POSTGRES_IMAGE,
-    PYTHON_IMAGE,
     SOURCE_SHA256,
     clock_environment,
+    clock_images,
     shared_offset,
 )
 
@@ -47,6 +46,7 @@ def test_clock_configuration_forbids_rate_freeze_and_external_config():
 def test_actual_paper_process_clock_compatibility():
     root = Path(__file__).resolve().parents[2]
     clock_sources = Path(__file__).with_name("paper_clock").resolve()
+    postgres_image, python_image = clock_images()
     offset = shared_offset()
     host_started = datetime.now(UTC)
     host_monotonic = time.monotonic()
@@ -54,7 +54,7 @@ def test_actual_paper_process_clock_compatibility():
     network, postgres = identity + "-net", identity + "-pg"
     network_created = container_created = False
     try:
-        for image in (PYTHON_IMAGE, POSTGRES_IMAGE):
+        for image in (python_image, postgres_image):
             defaults = json.loads(
                 docker("image", "inspect", image, "--format", "{{json .Config.Env}}")
             )
@@ -100,7 +100,7 @@ def test_actual_paper_process_clock_compatibility():
             "--env",
             "POSTGRES_HOST_AUTH_METHOD=trust",
             *env_args(offset),
-            POSTGRES_IMAGE,
+            postgres_image,
         )
         container_created = True
         for _ in range(60):
@@ -133,7 +133,7 @@ def test_actual_paper_process_clock_compatibility():
                 f"type=bind,source={clock_sources},target=/opt/clock-probe,readonly",
                 "--entrypoint",
                 "python",
-                PYTHON_IMAGE,
+                python_image,
                 "/opt/clock-probe/compatibility.py",
             )
         )
@@ -154,10 +154,10 @@ def test_actual_paper_process_clock_compatibility():
                 | {
                     "sourceSha256": SOURCE_SHA256,
                     "pythonImageId": docker(
-                        "image", "inspect", PYTHON_IMAGE, "--format", "{{.Id}}"
+                        "image", "inspect", python_image, "--format", "{{.Id}}"
                     ),
                     "postgresImageId": docker(
-                        "image", "inspect", POSTGRES_IMAGE, "--format", "{{.Id}}"
+                        "image", "inspect", postgres_image, "--format", "{{.Id}}"
                     ),
                 },
                 indent=2,

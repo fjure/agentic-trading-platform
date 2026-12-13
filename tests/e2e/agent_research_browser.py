@@ -166,6 +166,7 @@ def guest():
     from services.control_api.auth import LocalAuth
     from services.control_api.backend import ControlBackend
     from services.control_api.events import EventFeed
+    from services.control_api.investment_strategy_evidence import read_strategy_evidence
     from services.control_api.quant_lab_routes import service_handler
     from services.control_api.quant_lab_service import QuantLabService
     from services.control_api.research_client import AgentResearchClient
@@ -292,6 +293,11 @@ def guest():
         )
         auth = LocalAuth(ORIGIN, transport_origin="http://127.0.0.1:8001")
         ledger = PostgresLedger(engine=control)
+
+        def strategy_evidence(strategy_id, version, *, actor, scope, trace):
+            evidence = read_strategy_evidence(quant.storage, strategy_id, version, actor=actor)
+            return evidence["results"]
+
         stack.enter_context(
             serve(
                 create_app(
@@ -302,6 +308,7 @@ def guest():
                     agent_research=AgentResearchClient(relay.AgentRelayAuthentication(key)),
                     agent_quant_approval=admission_api.QuantAdmissionClient(approval_auth),
                     quant_lab=service_handler(quant),
+                    strategy_evidence=strategy_evidence,
                     health=lambda: {"status": "HEALTHY", "checks": {"DATABASE": "HEALTHY"}},
                 ),
                 8001,

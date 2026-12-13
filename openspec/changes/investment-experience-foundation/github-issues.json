@@ -203,10 +203,10 @@
       "issueNumber": 115,
       "issueUrl": "https://github.com/fjure/agentic-trading-platform/issues/115",
       "issueId": 6561579331,
-      "contentHash": "7e8f5e555dff03de67496ac1789f34e6ed38538f23d20d5adb2efafa955fb25c",
-      "syncedAt": "2026-11-24T09:00:57.110885+00:00",
+      "contentHash": "8a0a22922cd0ae631596e31e4b94b248206d1baa4cfc1276a56b41a2a6c280d5",
+      "syncedAt": "2026-12-13T10:49:20.181648+00:00",
       "applyStatus": "HUMAN_UX_VALIDATION_PENDING",
-      "implementationEvidence": "docs/evidence/ief-apply-status.md"
+      "implementationEvidence": "docs/evidence/ief-09.md"
     }
   ],
   "syncSummary": {
@@ -581,6 +581,25 @@
       "blocking": [
         115
       ]
+    }
+  },
+  "ief09ReadBack": {
+    "verifiedAt": "2026-12-13T10:49:20.181648+00:00",
+    "issueNumber": 115,
+    "state": "open",
+    "nativeDependencies": {
+      "blocked_by": [
+        105,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114
+      ],
+      "blocking": []
     }
   }
 }

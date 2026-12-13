@@ -11,6 +11,7 @@ from pathlib import Path
 MARKER = "PASS: public human Paper LIMIT provenance and shared financial chain"
 RECLAIM_MARKER = "PASS: human ACK crash pause rotation and genuine lease recovery"
 GUIDED_MARKER = "PASS: guided Paper preview, atomic HTTP confirmation, synthetic fill and audit"
+RECOVERY_MARKER = "PASS: guided UNKNOWN, session recovery, exact Activity and single booked fill"
 
 
 def test_paper_human_order_http_sql_chain():
@@ -23,6 +24,10 @@ def test_paper_human_ack_crash_reclaim():
 
 def test_paper_guided_http_sql_fill_chain():
     run_host(GUIDED_MARKER, ("guided",))
+
+
+def test_paper_guided_unknown_activity_recovery():
+    run_host(RECOVERY_MARKER, ("guided-recovery",))
 
 
 def run_host(marker, arguments=()):
@@ -54,7 +59,7 @@ def run_host(marker, arguments=()):
             marker,
             support_paths=(Path(__file__).with_name("test_paper_lifecycle.py"),),
             guest_args=arguments,
-            mount_contracts=arguments == ("guided",),
+            mount_contracts=arguments in {("guided",), ("guided-recovery",)},
         )
         == marker
     )
@@ -87,6 +92,7 @@ def guest():
     from services.execution.paper_daily_refresh import PaperDailyRefreshCollector
     from services.execution.paper_verification import PaperAccountVerifier
     from services.runtime.config import RuntimeConfig
+    from services.runtime.paper_activity import PaperActivity
     from services.runtime.paper_api import create_private_paper_app
     from services.runtime.paper_coordinator import PaperRuntimeCoordinator
     from services.runtime.paper_guided import GuidedPaper
@@ -94,8 +100,20 @@ def guest():
     from services.setup.store import ProviderStore
     from services.worker.market_state import PaperMarketConfig
 
+    recovery_mode = sys.argv[-1:] == ["guided-recovery"]
+    guided_mode = recovery_mode or sys.argv[-1:] == ["guided"]
     f = PaperFixture()
-    f.prepare()
+    if recovery_mode:
+        # Preparation proves the same current actor as the real local session.
+        original_enqueue = f.api.enqueue
+
+        def enqueue_as_operator(kind, payload, _actor, key, trace):
+            return original_enqueue(kind, payload, "local-operator", key, trace)
+
+        with patch.object(f.api, "enqueue", side_effect=enqueue_as_operator):
+            f.prepare()
+    else:
+        f.prepare()
     profile = f.profile()
     now = datetime.now(UTC)
     quarter = now.replace(minute=now.minute // 15 * 15, second=0, microsecond=0)
@@ -318,9 +336,9 @@ def guest():
             raise command_errors.pop()
         return result
 
-    guided_mode = sys.argv[-1:] == ["guided"]
     guided = GuidedPaper(PaperGuidedStore(f.engines["api"]), evidence=None) if guided_mode else None
-    private_api = create_private_paper_app(f.api, guided=guided)
+    activity = PaperActivity(f.engines["api"]) if recovery_mode else None
+    private_api = create_private_paper_app(f.api, guided=guided, activity=activity)
     relayed, public_values = [], []
 
     def relay(request):
@@ -356,13 +374,13 @@ def guest():
         public_values.append(response.text)
         return response
 
-    session = request(
-        "POST",
-        "/api/v1/session",
-        {"activationCode": auth.issue_activation_code()},
-        "human-session-key-0001",
-    )
-    assert session.status_code == 204
+    def authenticate(key):
+        session = request(
+            "POST", "/api/v1/session", {"activationCode": auth.issue_activation_code()}, key,
+        )
+        assert session.status_code == 204
+
+    authenticate("human-session-key-0001")
     terms = {
         k: profile[k]
         for k in (
@@ -381,6 +399,20 @@ def guest():
         response = request("GET", "/api/v1/paper/operations/" + identity)
         assert response.status_code == 200
         return response.json()
+
+    def activity_items(kind):
+        response = request("GET", f"/api/v1/experience/activity?context=ALPACA_PAPER&kind={kind}")
+        assert response.status_code == 200
+        assert response.headers["Cache-Control"] == "no-store"
+        value = response.json()
+        assert value["coverage"] == [{"sourceKind": kind, "availability": "AVAILABLE",
+                                     "reasonCodes": []}]
+        assert len({row["activityId"] for row in value["items"]}) == len(value["items"])
+        return value["items"]
+
+    def links_to(row, operation_id):
+        return any(action["kind"] == "OPEN_ORDER_STATUS" and
+                   action["resource"]["id"] == operation_id for action in row["allowedActions"])
 
     def place(body, key):
         response = request("POST", "/api/v1/paper/order-requests", body, key)
@@ -672,8 +704,40 @@ def guest():
                 second = request("POST", endpoint, confirm, "human-guided-confirm-002")
                 assert second.status_code == 409 and second.json()["code"] == "PREVIEW_CONSUMED"
                 assert boundary == (len(credential_reads), len(f.http_calls), len(submitted))
-                tick()
                 receipt = accepted.json()
+                if recovery_mode:
+                    provider_state["timeout_once"] = True
+                tick()
+                if recovery_mode:
+                    operation_id = receipt["operationId"]
+                    pending = operation(operation_id)
+                    assert pending["status"] == "RUNNING" and len(submitted) == 1, pending
+                    assert f.sql("execution", "SELECT count(*) FROM risk_reservations "
+                                 "WHERE state='HELD_UNKNOWN'") == 1
+                    assert f.sql("api", "SELECT session_user || '/' || current_user") == (
+                        "atl_paper_control_api_login/atl_paper_control_api"
+                    )
+                    no_effect = (len(credential_reads), len(f.http_calls), len(submitted))
+                    (unknown,) = [row for row in activity_items("ORDER")
+                                  if row["sourceStatus"] == "UNKNOWN"]
+                    assert unknown["reasonCodes"] == ["OUTCOME_UNKNOWN"]
+                    assert links_to(unknown, operation_id)
+                    activity_path = "/api/v1/experience/activity?context=ALPACA_PAPER&kind=ORDER"
+                    status_path = "/api/v1/paper/operations/" + operation_id
+                    public.cookies.clear()
+                    before_denial = len(relayed)
+                    assert request("GET", activity_path).status_code == 401
+                    assert request("GET", status_path).status_code == 401
+                    refused = request("POST", endpoint, confirm, "human-guided-confirm-001")
+                    assert refused.status_code == 401
+                    assert len(relayed) == before_denial
+                    authenticate("human-session-recovery-001")
+                    assert operation(operation_id) == pending
+                    assert unknown in activity_items("ORDER")
+                    repeat = request("POST", endpoint, confirm, "human-guided-confirm-001")
+                    assert repeat.status_code == 202 and repeat.json() == pending
+                    assert no_effect == (len(credential_reads), len(f.http_calls), len(submitted))
+                    assert coordinator.recovery_tick() == "READY"
                 result = operation(receipt["operationId"])
                 assert result["status"] == "SUCCEEDED" and len(submitted) == 1, result
                 provenance(receipt, result, body)
@@ -687,7 +751,31 @@ def guest():
                     verification.status_code == 200
                     and verification.json()["traceId"] == result["traceId"]
                 )
-                print(GUIDED_MARKER)
+                if recovery_mode:
+                    assert any(event["action"] == "RISK_APPROVED"
+                               for event in verification.json()["items"])
+                    reads = (len(credential_reads), len(f.http_calls), len(submitted))
+                    (fill,) = activity_items("FILL")
+                    assert fill["sourceStatus"] == "CONFIRMED"
+                    assert links_to(fill, receipt["operationId"])
+                    assert fill in activity_items("FILL")
+                    assert operation(receipt["operationId"]) == result
+                    assert any(row["sourceStatus"] == "SUCCEEDED"
+                               and links_to(row, receipt["operationId"])
+                               for row in activity_items("PAPER_OPERATION"))
+                    assert f.sql("execution", "SELECT count(*) FROM decisions") == 0
+                    assert reads == (len(credential_reads), len(f.http_calls), len(submitted))
+                    with psycopg.connect(dbname=f.database, **f.common) as database:
+                        counts = database.execute("""
+                            SELECT (SELECT count(*) FROM paper_guided_consumptions),
+                                   (SELECT count(*) FROM paper_human_requests),
+                                   (SELECT count(*) FROM risk_decisions WHERE approved),
+                                   (SELECT count(*) FROM broker_orders WHERE status='FILLED'),
+                                   (SELECT count(*) FROM paper_activity_evidence
+                                    WHERE activity_kind='FILL')
+                        """).fetchone()
+                        assert counts == (1, 1, 1, 1, 1)
+                print(RECOVERY_MARKER if recovery_mode else GUIDED_MARKER)
                 return
             for index, (changes, error) in enumerate(
                 (

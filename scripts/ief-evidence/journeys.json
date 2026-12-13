@@ -1,0 +1,311 @@
+{
+  "schemaVersion": 1,
+  "packageId": "IEF-09",
+  "mode": "offline",
+  "journeys": {
+    "J1": {
+      "positive": [
+        {
+          "id": "IEF-J1-POSITIVE",
+          "status": "READY",
+          "selector": {
+            "report": "demo",
+            "classname": "tests.integration.test_ief_demo_browser",
+            "name": "test_ief09_demo_j1_j2_browser"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "id": "IEF-J1-NEGATIVE",
+          "status": "READY",
+          "selector": {
+            "report": "demo",
+            "classname": "tests.integration.test_ief_demo_browser",
+            "name": "test_ief09_demo_j1_j2_browser"
+          }
+        }
+      ]
+    },
+    "J2": {
+      "positive": [
+        {
+          "id": "IEF-J2-POSITIVE",
+          "status": "READY",
+          "selector": {
+            "report": "demo",
+            "classname": "tests.integration.test_ief_demo_browser",
+            "name": "test_ief09_demo_j1_j2_browser"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "id": "IEF-J2-NEGATIVE",
+          "status": "READY",
+          "selector": {
+            "report": "demo",
+            "classname": "tests.integration.test_ief_demo_browser",
+            "name": "test_ief09_demo_j1_j2_browser"
+          }
+        }
+      ]
+    },
+    "J3": {
+      "positive": [
+        {
+          "id": "IEF-J3-POSITIVE",
+          "status": "READY",
+          "selector": {
+            "report": "research",
+            "classname": "agent-research-integrated.spec.ts",
+            "name": "the real browser confirms a persisted hypothesis after explicit consent to the exact send preview"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "id": "IEF-J3-NEGATIVE",
+          "status": "READY",
+          "selector": {
+            "report": "research",
+            "classname": "agent-research-integrated.spec.ts",
+            "name": "the real browser confirms a persisted hypothesis after explicit consent to the exact send preview"
+          }
+        }
+      ]
+    },
+    "J4": {
+      "positive": [
+        {
+          "id": "IEF-J4-POSITIVE",
+          "status": "READY",
+          "selector": {
+            "report": "research",
+            "classname": "agent-research-integrated.spec.ts",
+            "name": "the real browser confirms a persisted hypothesis after explicit consent to the exact send preview"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "id": "IEF-J4-NEGATIVE",
+          "status": "READY",
+          "selector": {
+            "report": "research",
+            "classname": "agent-research-integrated.spec.ts",
+            "name": "the real browser confirms a persisted hypothesis after explicit consent to the exact send preview"
+          }
+        }
+      ]
+    },
+    "J5": {
+      "positive": [
+        {
+          "id": "IEF-J5-POSITIVE",
+          "status": "READY",
+          "selector": {
+            "report": "paper",
+            "classname": "paper-real.spec.ts",
+            "name": "J5/J6 real guided Paper preview, booked fill and Activity reload reopen the same operation"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "id": "IEF-J5-NEGATIVE",
+          "status": "READY",
+          "selector": {
+            "report": "guards",
+            "classname": "tests.integration.test_paper_guided_sql",
+            "name": "test_paper_guided_receipts_postgres"
+          }
+        }
+      ]
+    },
+    "J6": {
+      "positive": [
+        {
+          "id": "IEF-J6-POSITIVE",
+          "status": "READY",
+          "selector": {
+            "report": "paper",
+            "classname": "tests.integration.test_paper_human_orders",
+            "name": "test_paper_guided_unknown_activity_recovery"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "id": "IEF-J6-NEGATIVE",
+          "status": "READY",
+          "selector": {
+            "report": "paper",
+            "classname": "tests.integration.test_paper_human_orders",
+            "name": "test_paper_guided_unknown_activity_recovery"
+          }
+        }
+      ]
+    }
+  },
+  "failureMatrix": {
+    "AUTH_CONTEXT": [
+      {
+        "id": "IEF-FAIL-AUTH-CONTEXT",
+        "status": "READY",
+        "selector": {
+          "report": "demo",
+          "classname": "tests.integration.test_ief_demo_browser",
+          "name": "test_ief09_demo_j1_j2_browser"
+        }
+      },
+      {
+        "id": "IEF-FAIL-SESSION-RECOVERY",
+        "status": "READY",
+        "selector": {
+          "report": "paper",
+          "classname": "tests.integration.test_paper_human_orders",
+          "name": "test_paper_guided_unknown_activity_recovery"
+        }
+      }
+    ],
+    "DATA_QUALITY": [
+      {
+        "id": "IEF-FAIL-DATA-QUALITY",
+        "status": "READY",
+        "selector": {
+          "report": "demo",
+          "classname": "tests.integration.test_ief_demo_browser",
+          "name": "test_ief09_demo_j1_j2_browser"
+        }
+      },
+      {
+        "id": "IEF-FAIL-DATA-RIGHTS",
+        "status": "READY",
+        "selector": {
+          "report": "guards",
+          "classname": "tests.integration.test_readiness_storage",
+          "name": "test_readiness_storage_actual_postgresql"
+        }
+      }
+    ],
+    "SEPARATE_AUTHORIZATIONS": [
+      {
+        "id": "IEF-FAIL-SEPARATE-AUTHORIZATIONS",
+        "status": "READY",
+        "selector": {
+          "report": "research",
+          "classname": "agent-research-integrated.spec.ts",
+          "name": "the real browser confirms a persisted hypothesis after explicit consent to the exact send preview"
+        }
+      },
+      {
+        "id": "IEF-FAIL-PAPER-PAUSED",
+        "status": "READY",
+        "selector": {
+          "report": "guards",
+          "classname": "tests.integration.test_paper_guided_sql",
+          "name": "test_paper_guided_receipts_postgres"
+        }
+      }
+    ],
+    "PROVIDER_BUDGET": [
+      {
+        "id": "IEF-FAIL-PROVIDER-BUDGET",
+        "status": "READY",
+        "selector": {
+          "report": "guards",
+          "classname": "tests.integration.test_arp_model_attempts",
+          "name": "test_arp_model_attempts_actual_postgresql"
+        }
+      },
+      {
+        "id": "IEF-FAIL-PROVIDER-UNAVAILABLE",
+        "status": "READY",
+        "selector": {
+          "report": "guards",
+          "classname": "tests.integration.test_arp_provider_smoke",
+          "name": "test_arp_provider_smoke_actual_postgresql"
+        }
+      }
+    ],
+    "RECOVERY_IDEMPOTENCY": [
+      {
+        "id": "IEF-FAIL-RECOVERY-IDEMPOTENCY",
+        "status": "READY",
+        "selector": {
+          "report": "paper",
+          "classname": "tests.integration.test_paper_human_orders",
+          "name": "test_paper_guided_unknown_activity_recovery"
+        }
+      },
+      {
+        "id": "IEF-FAIL-PROVIDER-UNKNOWN",
+        "status": "READY",
+        "selector": {
+          "report": "guards",
+          "classname": "tests.recovery.test_arp_dispatch_recovery",
+          "name": "test_arp_dispatch_recovery_actual_postgresql"
+        }
+      }
+    ],
+    "SAFETY_ISOLATION": [
+      {
+        "id": "IEF-FAIL-PAPER-LIFECYCLE",
+        "status": "READY",
+        "selector": {
+          "report": "paper",
+          "classname": "tests.integration.test_paper_lifecycle",
+          "name": "test_paper_lifecycle_postgres"
+        }
+      },
+      {
+        "id": "IEF-FAIL-SAFETY-ISOLATION",
+        "status": "READY",
+        "selector": {
+          "report": "paper",
+          "classname": "paper-real.spec.ts",
+          "name": "J5/J6 real guided Paper preview, booked fill and Activity reload reopen the same operation"
+        }
+      },
+      {
+        "id": "IEF-FAIL-LIVE-UNREACHABLE",
+        "status": "READY",
+        "selector": {
+          "report": "guards",
+          "classname": "tests.security.test_execution_isolation",
+          "name": "test_live_is_not_a_supported_mode"
+        }
+      }
+    ],
+    "ACCESSIBILITY_NAVIGATION": [
+      {
+        "id": "IEF-FAIL-ACCESSIBILITY-NAVIGATION",
+        "status": "READY",
+        "selector": {
+          "report": "guards",
+          "classname": "ief-accessibility.spec.ts",
+          "name": "IEF 200 percent text enlargement preserves representative mobile and desktop screens"
+        }
+      },
+      {
+        "id": "IEF-FAIL-KEYBOARD-MOBILE-NAVIGATION",
+        "status": "READY",
+        "selector": {
+          "report": "guards",
+          "classname": "ief-prototype.spec.ts",
+          "name": "mobile nav Escape restores focus; routes focus heading; primary screens do not overflow at320/360/768/1440"
+        }
+      },
+      {
+        "id": "IEF-FAIL-J6-ERROR-MESSAGES",
+        "status": "READY",
+        "selector": {
+          "report": "guards",
+          "classname": "ief-prototype.spec.ts",
+          "name": "J6 all nine failure scenarios name a safe next step and keep same UNKNOWN operation"
+        }
+      }
+    ]
+  }
+}

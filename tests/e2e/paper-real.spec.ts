@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '../../apps/dashboard/node_modules/@playwright/test/index.mjs';
-import type { PaperSnapshot, PaperOperation, PaperOrder, PaperFill } from '../../apps/dashboard/src/app/api/generated/control-api/model/models';
+import type { InvestmentActivityPageV1, PaperSnapshot, PaperOperation, PaperOrder, PaperFill } from '../../apps/dashboard/src/app/api/generated/control-api/model/models';
 
 const ORIGIN = 'http://127.0.0.1:4220';
 const ACCOUNT = '11111111-1111-4111-8111-111111111111';
@@ -7,6 +7,7 @@ const KEY = 'synthetic-paper-browser-key';
 const SECRET = 'synthetic-paper-browser-secret';
 const owned = !!process.env.PAPER_BROWSER_CONTAINER && !!process.env.PAPER_BROWSER_PYTHON && !!process.env.PAPER_BROWSER_ACTIVATION;
 const crash = process.env.PAPER_BROWSER_CRASH === '1';
+const experience = process.env.PAPER_BROWSER_EXPERIENCE === '1';
 test.skip(!owned, 'Run scripts/test-paper-browser.ps1 with its isolated actual API/PostgreSQL owner.');
 const paper = (page: Page) => page.locator('atl-paper-workflow');
 const safe = (value: string): boolean => ![ACCOUNT, KEY, SECRET].some(canary => value.includes(canary));
@@ -159,8 +160,77 @@ async function fill(page: Page, order: PaperOrder, quantity: string): Promise<vo
   await expect(paper(page).getByRole('region', { name: 'Paperorders' }).locator('article').filter({ hasText: order.orderId })).toContainText('FILLED');
 }
 
-test('real isolated UI → private setup → Paper SQL → LIMIT/FILL/SELL/cancel and durable controls', async ({ page }, info) => {
+async function guidedActivity(page: Page): Promise<void> {
+  const providerEvidence = async () => {
+    const response = await page.request.get('/api/v1/__test/evidence');
+    expect(response.status()).toBe(200);
+    return await response.json() as { provider: { posts: number; fills: number }; noDuplicateSubmit: boolean; noExternal: boolean; normalFinanceUnchanged: boolean };
+  };
+  const orderPath = '/api/v1/paper/guided-order-requests';
+  const statusHeading = page.getByRole('heading', { name: 'Status der Paper-LIMIT-Anfrage', exact: true });
+  await page.goto('/paper/orders/new?context=ALPACA_PAPER&origin=PORTFOLIO');
+  await page.getByLabel('Instrument', { exact: true }).selectOption('SPY');
+  await page.getByLabel('Richtung', { exact: true }).selectOption('BUY');
+  await page.getByLabel('Stückzahl', { exact: true }).fill('1');
+  await page.getByLabel('Limitpreis in USD', { exact: true }).fill('15.00');
+  // Observe the next actual collector publication before the deliberate clicks.
+  await expect.poll(async () => {
+    const source = await snapshot(page);
+    const quote = source.markets.find(market => market.symbol === 'SPY')?.quote;
+    return !!quote && Date.parse(source.observedAt) - Date.parse(quote.observedAt) < 1_500;
+  }, { timeout: 10_000 }).toBe(true);
+  await page.getByRole('button', { name: 'Unverbindliche Vorschau prüfen', exact: true }).click();
+  await expect(page.getByText('Vorprüfung bestanden. Die verbindliche Prüfung erfolgt nach der Bestätigung.')).toBeVisible();
+  expect((await providerEvidence()).provider.posts).toBe(0);
+  await page.getByRole('button', { name: 'Zur ausdrücklichen Bestätigung', exact: true }).click();
+  const send = page.getByRole('button', { name: 'Paper-LIMIT-Anfrage absenden', exact: true });
+  await expect(send).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Ich habe die konkrete Paper-Fassung geprüft.' }).check();
+  const admitted = page.waitForResponse(response => new URL(response.url()).pathname === orderPath && response.request().method() === 'POST');
+  await send.click();
+  const status = (await admitted).status();
+  const confirmation = JSON.parse((await observed(page, 'POST', orderPath, status)).body);
+  const problem = /^[A-Z_]{1,48}$/.test(confirmation.code ?? '') ? confirmation.code : 'none';
+  expect(status, `Guided confirmation problem: ${problem}`).toBe(202);
+  const receipt = confirmation as PaperOperation;
+  const order = await operation(page, receipt);
+  expect(order.orderId).toBeTruthy();
+  await expect(statusHeading).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Anforderung' })).toContainText(receipt.operationId);
+  await provider(page, 'fill-next');
+  await expect.poll(async () => (await fills(page)).filter(item => item.orderId === order.orderId).length).toBe(1);
+  await page.getByRole('button', { name: 'Diesen Vorgang aktualisieren', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Bestätigte Ausführungen' })).toContainText('1 Stück zu 15');
+  await page.getByRole('link', { name: 'Paper-Aktivität ansehen', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Aktivität', exact: true })).toBeVisible();
+  await page.reload();
+  const target = page.getByRole('link', { name: 'Bestehenden Vorgang öffnen', exact: true })
+    .and(page.locator(`a[href="/paper/operations/${receipt.operationId}"]`)).first();
+  await expect(target).toBeVisible();
+  await target.click();
+  await expect(statusHeading).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Anforderung' })).toContainText(receipt.operationId);
+  await expect(page.getByRole('region', { name: 'Bestätigte Ausführungen' })).toContainText('1 Stück zu 15');
+  const activity = await page.request.get('/api/v1/experience/activity?context=ALPACA_PAPER&kind=FILL');
+  expect(activity.status()).toBe(200);
+  const value = await activity.text();
+  expect(safe(value)).toBe(true);
+  const items = (JSON.parse(value) as InvestmentActivityPageV1).items;
+  expect(items.length).toBe(1);
+  expect(items[0].allowedActions.some(action => action.kind === 'OPEN_ORDER_STATUS' && action.resource.id === receipt.operationId)).toBe(true);
+  const evidence = await providerEvidence();
+  expect(evidence.provider.posts === 1 && evidence.provider.fills === 1).toBe(true);
+  expect(evidence.noDuplicateSubmit && evidence.noExternal && evidence.normalFinanceUnchanged).toBe(true);
+}
+
+test(experience ? 'J5/J6 real guided Paper preview, booked fill and Activity reload reopen the same operation'
+  : 'real isolated UI → private setup → Paper SQL → LIMIT/FILL/SELL/cancel and durable controls', async ({ page }, info) => {
   expect(info.project.use.baseURL === ORIGIN).toBe(true);
+  if (experience) {
+    const offset = process.env.PAPER_BROWSER_CLOCK_OFFSET!;
+    expect(/^[+-]\d{1,10}\.\d{6}$/.test(offset)).toBe(true);
+    await page.clock.install({ time: new Date(Date.now() + Number(offset) * 1000) });
+  }
   await observeWrites(page);
   const external: string[] = [];
   page.on('request', request => {
@@ -212,6 +282,11 @@ test('real isolated UI → private setup → Paper SQL → LIMIT/FILL/SELL/cance
   expect((await orders(page)).length).toBe(0); // Mock-neutral never forces a decision/order.
 
   await approve(page);
+  if (experience) {
+    await guidedActivity(page);
+    expect(external.length).toBe(0);
+    return;
+  }
   const buy = await manual(page, 'BUY');
   await fill(page, buy, '1');
   const afterBuy = await snapshot(page);

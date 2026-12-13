@@ -48,7 +48,10 @@ def guest():
     from services.runtime.api import create_bridge
     from services.runtime.common import Clock
     from services.runtime.config import PAPER_ROLES, ROLES, RuntimeConfig
+    from services.runtime.paper_activity import PaperActivity
     from services.runtime.paper_api import create_private_paper_app
+    from services.runtime.paper_guided import GuidedPaper
+    from services.runtime.paper_guided_store import PaperGuidedStore
     from services.runtime.provision import _private_logins, seed
     from services.runtime.provision_demo import provision_demo
     from services.runtime.provision_paper import provision_paper
@@ -305,7 +308,11 @@ def guest():
 
         STAGE = "SERVE"
         serve(setup_app(ProviderStore(private, owner_uid=os.getuid())), 8011)
-        serve(create_private_paper_app(PaperCommands(roles["api"])), 8012)
+        experience = os.environ.get("PAPER_BROWSER_EXPERIENCE") == "1"
+        guided = GuidedPaper(PaperGuidedStore(roles["api"]), evidence=None) if experience else None
+        activity = PaperActivity(roles["api"]) if experience else None
+        serve(create_private_paper_app(PaperCommands(roles["api"]), guided=guided,
+                                       activity=activity), 8012)
         serve(app, 8001)
         serve(create_bridge(SimpleNamespace(origin=origin)), 8000)
         serve(provider_app, 8021)
@@ -410,6 +417,29 @@ def guest():
                       flush=True)
                 return
             facts = provider.evidence()
+            if experience:
+                assert facts["posts"] == facts["fills"] == 1 and facts["deletes"] == 0
+                assert facts["cash"] == "99985"
+                assert scalar("""
+                    SELECT count(*) FROM paper_guided_consumptions g
+                    JOIN paper_human_requests h ON h.operation_id=g.operation_id
+                    JOIN trade_proposals p ON p.human_request_id=h.id AND p.decision_id IS NULL
+                    JOIN risk_decisions r ON r.proposal_id=p.id AND r.approved
+                    JOIN order_intents i ON i.proposal_id=p.id
+                    JOIN broker_orders o ON o.intent_id=i.id AND o.status='FILLED'
+                    JOIN paper_activity_evidence f ON f.order_id=o.id AND f.activity_kind='FILL'
+                    WHERE h.actor_id='local-operator'
+                """) == 1
+                assert scalar("SELECT count(*) FROM broker_orders") == 1
+                assert scalar("SELECT count(*) FROM paper_human_requests") == 1
+                assert scalar("""
+                    SELECT count(*) FROM decisions d
+                    JOIN paper_commands c ON c.trace_id=d.trace_id
+                    JOIN paper_guided_consumptions g ON g.operation_id=c.id
+                """) == 0
+                print("PASS SQL: guided browser operation, deterministic risk and one booked fill",
+                      flush=True)
+                return
             assert facts["posts"] == 3 and facts["fills"] == 2 and facts["deletes"] == 1
             assert facts["cash"] == "99999.99"
             assert scalar("SELECT count(*) FROM broker_orders") == 3
