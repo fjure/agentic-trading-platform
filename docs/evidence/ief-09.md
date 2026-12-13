@@ -16,6 +16,8 @@ Lokal sind alle 28 Pflichtfälle mit bestandenen Reporteinträgen belegt. Darunt
 
 GitHub meldete für `main` keine effektiven Regeln und am klassischen Branchschutz-Endpunkt `Branch not protected`. Die neue CI-Prüfung existiert im Issue-Branch. Ein Repository-Administrator muss ihren Pflichtstatus separat einrichten und nachweisen.
 
+Der bestehende Quant-Ausfalltest verlangt einen belegten Kernel-Abbruch unter 256 MiB und prüft danach die gesperrte alte Arbeitsberechtigung, Wiederanlauf und unveränderte Finanzdaten. Unter cgroup v2 verwendet er dafür zusätzlich den tatsächlichen `SIGKILL` des Workloads und die ansteigenden lokalen Zähler `oom` und `oom_kill`. Dadurch steht die Kernel-Evidenz auch zur Verfügung, wenn Docker die OOM-Meldung verspätet oder gar nicht liefert. Der isolierte Wiederholungslauf bestand mit allen drei Abbrüchen und den nachfolgenden SQL-Prüfungen. Der unabhängige Review bestätigte den Kernel-Nachweis und die Containerisolation.
+
 ## Menschliche Abnahme
 
 Status `HUMAN_UX_VALIDATION_PENDING`. Die formative Prototypprüfung, die funktionale Onboardingprüfung und die integrierte Abnahme werden gemäß [Testprotokoll](ief-human-ux-protocol.md) separat ausgewertet. Jede Runde benötigt mindestens fünf fachfremde Teilnehmende, darunter mindestens zwei Sitzungen auf Mobile und zwei auf Desktop. Für die integrierte Runde sind frische Teilnehmende erforderlich. Produktfreigabe und Issue #115 bleiben offen.

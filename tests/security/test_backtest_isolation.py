@@ -237,12 +237,19 @@ def isolated_worker_host(
                     docker(
                         "run", "--detach", "--name", victim, "--network", worker_net,
                         "--user", "10001:10001", "--cpus", "0.5", "--memory", "256m",
-                        "--memory-swap", "256m", *common, image, "-m", module, "oom",
+                        "--memory-swap", "256m", "--cgroupns", "private",
+                        *common, image, "-m", module, "oom",
                     )
                     created.append(("container", victim))
                     assert docker("wait", victim) == "137", docker("logs", victim)
-                    assert kernel_oom_detected(docker, victim), "No kernel OOM evidence"
-                    assert docker("logs", victim) == "ACTIVE_QUANT_OOM"
+                    markers = docker("logs", victim).splitlines()
+                    assert markers in (
+                        ["ACTIVE_QUANT_OOM"],
+                        ["ACTIVE_QUANT_OOM", "KERNEL_CGROUP_OOM_CONFIRMED"],
+                    ), markers
+                    assert len(markers) == 2 or kernel_oom_detected(docker, victim), (
+                        "No kernel OOM evidence"
+                    )
                     assert docker(
                         "run", "--rm", "--network", admin_net, *common, image,
                         "-m", module, "expire", str(attempt),

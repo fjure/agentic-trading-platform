@@ -513,7 +513,7 @@ def verify():
         admin.dispose()
 
 
-def oom():
+def oom_workload():
     from unittest.mock import patch
 
     from services.worker import quant_lab
@@ -543,6 +543,33 @@ def oom():
         raise AssertionError("expected container termination")
     finally:
         worker.dispose()
+
+
+def oom():
+    import signal
+    import subprocess
+    import sys
+
+    events = Path("/sys/fs/cgroup/memory.events.local")
+    if not events.is_file():
+        # Older cgroup environments still require the Docker kernel event.
+        oom_workload()
+        return
+
+    def counters():
+        values = dict(line.split() for line in events.read_text(encoding="ascii").splitlines())
+        return int(values["oom"]), int(values["oom_kill"])
+
+    before_oom, before_kill = counters()
+    result = subprocess.run(
+        [sys.executable, "-m", "tests.security.test_quant_lab_isolation", "oom-workload"],
+        check=False, timeout=90,
+    )
+    after_oom, after_kill = counters()
+    assert result.returncode == -signal.SIGKILL, "active Quant workload was not killed"
+    assert after_oom > before_oom and after_kill > before_kill, "no local cgroup OOM kill"
+    print("KERNEL_CGROUP_OOM_CONFIRMED", flush=True)
+    raise SystemExit(128 + signal.SIGKILL)
 
 
 def expire(attempt):
@@ -645,6 +672,7 @@ if __name__ == "__main__":
             "verify": verify,
             "safety": safety,
             "oom": oom,
+            "oom-workload": oom_workload,
             "expire": expire,
             "settle": settle,
             "verify_oom": verify_oom,
