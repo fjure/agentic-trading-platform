@@ -33,7 +33,7 @@ jobs:
           python3 scripts/check-research-browser-build.py record apps/dashboard/dist/dashboard
           python3 scripts/record-ief-experience-evidence.py build \
             --expected-sha "$GITHUB_SHA" --output "$RUNNER_TEMP/ief-build"
-      - uses: actions/upload-artifact@043fb46d1a93c77ae656e7c1c64a875d1fc6a0a
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ief-angular-build
           path: |
@@ -41,7 +41,7 @@ jobs:
             apps/dashboard/dist/dashboard/research-build.json
           if-no-files-found: error
           retention-days: 7
-      - uses: actions/upload-artifact@043fb46d1a93c77ae656e7c1c64a875d1fc6a0a
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ief-evidence-build
           path: ${{ runner.temp }}/ief-build
@@ -130,7 +130,7 @@ jobs:
           .venv/bin/python scripts/record-ief-experience-evidence.py report \
             --expected-sha "$GITHUB_SHA" --output "$RUNNER_TEMP/ief-report" \
             --family "$IEF_FAMILY" "${reports[@]}"
-      - uses: actions/upload-artifact@043fb46d1a93c77ae656e7c1c64a875d1fc6a0a
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always() && !cancelled()
         with:
           name: ief-evidence-${{ matrix.family }}
@@ -172,7 +172,7 @@ jobs:
           python3 scripts/check-ief-experience-evidence.py \
             --expected-sha "$GITHUB_SHA" --root "$evidence" \
             --evidence "$evidence/bundle.json" --output "$evidence/result.json"
-      - uses: actions/upload-artifact@043fb46d1a93c77ae656e7c1c64a875d1fc6a0a
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always() && !cancelled()
         with:
           name: ief-sealed-evidence
