@@ -112,7 +112,8 @@ jobs:
               PLAYWRIGHT_JUNIT_OUTPUT_FILE="$output/guards-browser.xml" \
                 node apps/dashboard/node_modules/@playwright/test/cli.js test \
                 --config playwright.config.ts --reporter=junit \
-                ief-accessibility.spec.ts ief-cockpit.spec.ts ief-prototype.spec.ts
+                ief-accessibility.spec.ts ief-cockpit.spec.ts ief-prototype.spec.ts \
+                ief-prototype-focus-regression.spec.ts ief-prototype-light.spec.ts supervisor.spec.ts
               ;;
           esac
       - name: Bind sanitized test evidence to this build

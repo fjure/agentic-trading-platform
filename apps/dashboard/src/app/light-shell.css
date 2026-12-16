@@ -1,0 +1,161 @@
+:host(.light-frame) {
+  --atl-prototype-font: Geist, Arial, sans-serif;
+  --atl-background: #f5f5f5;
+  --atl-border: #e6e6e6;
+  --atl-text: #222;
+  --atl-secondary: #6b6b73;
+  --atl-focus: #0044ff;
+  --light-sidebar: 208px;
+  --light-inset: 10px;
+  --light-frame-line: #e1e1e1;
+  background: var(--atl-background);
+  font-family: var(--atl-prototype-font);
+}
+
+.shell-header.light-shell {
+  min-height: 58px;
+  box-sizing: border-box;
+  margin: var(--light-inset) var(--light-inset) 0;
+  padding: 6px 24px;
+  gap: 12px;
+  border: 1px solid var(--light-frame-line);
+  border-bottom-color: var(--atl-border);
+  border-radius: 14px 14px 0 0;
+  color: var(--atl-text);
+}
+
+.light-shell .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: .9375rem;
+  font-weight: 650;
+  letter-spacing: -.3px;
+}
+
+.light-shell .brand::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: #fd4b23;
+}
+
+.light-shell .scope {
+  color: var(--atl-secondary);
+  font-size: .75rem;
+  line-height: 1.3;
+}
+
+.light-shell .mat-mdc-button-base {
+  --mat-button-text-label-text-font: var(--atl-prototype-font);
+  --mat-button-outlined-label-text-font: var(--atl-prototype-font);
+  font-family: var(--atl-prototype-font);
+  color: var(--atl-text);
+}
+
+.light-shell .mat-mdc-outlined-button {
+  --mat-button-outlined-outline-color: #b7b7bb;
+  border-radius: 7px;
+}
+
+.light-shell mat-sidenav {
+  width: var(--light-sidebar);
+  background: var(--atl-background);
+  border-inline-end: 0;
+}
+
+.light-shell nav { padding: 12px; }
+
+.light-shell nav a {
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: .875rem;
+  font-weight: 530;
+}
+
+.light-shell nav a.current {
+  background: #eaeaea;
+  border-color: var(--light-frame-line);
+  color: var(--atl-text);
+  font-weight: 600;
+}
+
+.light-shell mat-sidenav-content {
+  box-sizing: border-box;
+  margin-right: var(--light-inset);
+  margin-bottom: var(--light-inset);
+  border: 1px solid var(--light-frame-line);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: var(--atl-surface);
+}
+
+@media (min-width: 1024px) {
+  .shell-header.light-shell {
+    justify-content: flex-end;
+    margin-left: var(--light-sidebar);
+  }
+
+  .light-shell .scope { flex: 0 1 auto; }
+
+  .light-shell .brand {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    max-width: calc(var(--light-sidebar) - 30px);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1150px) {
+  :host(.light-frame) { --light-sidebar: 182px; }
+}
+
+@media (min-width: 1500px) {
+  :host(.light-frame) { --light-sidebar: 236px; }
+}
+
+@media (max-width: 1023px) {
+  :host(.light-frame) { --light-inset: 8px; }
+
+  .light-shell mat-sidenav-content { margin-left: var(--light-inset); }
+}
+
+@media (max-width: 767px) {
+  .shell-header.light-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 2px 6px;
+    padding: 2px 8px;
+  }
+
+  .light-shell .menu { justify-self: start; }
+
+  .light-shell .brand {
+    gap: 6px;
+    font-size: .875rem;
+  }
+
+  .light-shell .brand::before {
+    width: 14px;
+    height: 14px;
+    border-radius: 5px;
+  }
+
+  .light-shell .scope { order: initial; }
+
+  .light-shell > a:last-child {
+    justify-self: end;
+    margin: 0;
+    line-height: 1.25;
+  }
+}
+
+@media (max-width: 360px) {
+  :host(.light-frame) { --light-inset: 4px; }
+
+  .light-shell .scope { font-size: .6875rem; }
+}

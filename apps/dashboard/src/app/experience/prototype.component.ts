@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationStart, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -11,13 +11,30 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { FormsModule } from '@angular/forms';
 const STATES = ['ready', 'loading', 'empty', 'offline', 'stale', 'conflict', 'unauthorized', 'unavailable'] as const;
 type ViewState = typeof STATES[number];
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  PENDING: 'Anfrage angenommen',
+  UNKNOWN: 'Ausgang ungeklärt',
+  PARTIALLY_FILLED: 'Teilweise ausgeführt',
+  FILLED: 'Ausgeführt',
+  CANCEL_PENDING: 'Stornierung ausstehend',
+  CANCELED: 'Storniert',
+};
+type PaperStage = 'preview' | 'risk' | 'confirm' | 'submitted';
+interface PaperReview {
+  readonly strategy: string | null;
+  readonly stage: PaperStage;
+}
 @Component({
   selector: 'atl-experience-prototype',
   imports: [RouterLink, MatButtonModule, MatCardModule, MatStepperModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, FormsModule],
-  templateUrl: './prototype.component.html', styleUrl: './prototype.component.css', changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './prototype.component.html',
+  styleUrls: ['./prototype.component.css', './prototype.controls.css', './prototype.data.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PrototypeComponent {
+  readonly demoPortfolio = { cash: '1 000.00 USD', symbol: 'SPY', quantity: '2' };
   readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   readonly data = toSignal(this.route.data, { initialValue: this.route.snapshot.data });
   readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
   readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
@@ -27,10 +44,10 @@ export class PrototypeComponent {
   readonly state = computed<ViewState>(() => { const value = this.query().get('view'); return STATES.includes(value as ViewState) ? value as ViewState : 'ready'; });
   readonly context = computed(() => this.screen() === 'order' ? 'PAPER' : 'DEMO');
   readonly contextLabel = computed(() => {
-    if (this.screen() === 'order') return 'PAPER · synthetisches Beispielkonto';
-    if (['strategy', 'strategies'].includes(this.screen()) || (this.screen() === 'task' && this.params().get('taskId') !== 'local-analysis')) return 'RESEARCH · historische synthetische Evidenz';
-    if (['tasks', 'activity'].includes(this.screen())) return 'DEMO / RESEARCH / PAPER · Quellen getrennt';
-    return 'DEMO · prototype-demo-01';
+    if (this.screen() === 'order') return 'Übungskonto';
+    if (['strategy', 'strategies'].includes(this.screen()) || (this.screen() === 'task' && this.params().get('taskId') !== 'local-analysis')) return 'Strategie-Beispiel';
+    if (['tasks', 'activity'].includes(this.screen())) return 'Demo, Strategie und Übungskonto';
+    return 'Demoportfolio';
   });
   readonly contextQuery = computed(() => ({ context: this.context(), demoRunId: this.context() === 'DEMO' ? 'prototype-demo-01' : undefined }));
   readonly stateLabels: Record<ViewState, string> = { ready: 'Bestätigtes synthetisches Beispiel', loading: 'Beispiel wird geladen', empty: 'Keine Einträge im Beispiel', offline: 'Verbindung unterbrochen', stale: 'Daten veraltet', conflict: 'Version hat sich geändert', unauthorized: 'Sitzung abgelaufen', unavailable: 'Quelle nicht verfügbar' };
@@ -51,12 +68,17 @@ export class PrototypeComponent {
     const allowed = this.screen() === 'strategy' ? ['trend-long-flat'] : ['local-analysis', 'tech-recovery', 'quant-example'];
     const source = this.query().get('context');
     return (!id || allowed.includes(id)) && this.query().getAll('version').length <= 1 && (!version || version === '1')
-      && (this.screen() !== 'order' || (this.query().getAll('strategy').length <= 1 && (!this.query().has('strategy') || this.query().get('strategy') === 'trend-long-flat')))
+      && (this.screen() !== 'order' || (this.query().getAll('context').length <= 1 && (!this.query().has('context') || source === 'PAPER')
+        && this.query().getAll('strategy').length <= 1 && (!this.query().has('strategy') || this.query().get('strategy') === 'trend-long-flat')))
       && (!['home', 'portfolio', 'insights'].includes(this.screen()) || ((!source || source === 'DEMO') && (!this.query().has('demoRunId') || this.query().get('demoRunId') === 'prototype-demo-01')));
   });
   readonly taskKind = computed(() => this.params().get('taskId') ?? 'local-analysis');
   readonly phase = computed(() => { const value = this.query().get('phase'); return ['evidence', 'eligibility', 'preview', 'risk', 'confirm', 'status'].includes(value ?? '') ? value : null; });
-  readonly orderStatus = computed(() => { const value = this.query().get('status'); return ['PENDING', 'UNKNOWN', 'PARTIALLY_FILLED', 'FILLED', 'CANCEL_PENDING', 'CANCELED'].includes(value ?? '') ? value : 'PENDING'; });
+  readonly orderStatusLabels = ORDER_STATUS_LABELS;
+  readonly orderStatus = computed(() => {
+    const value = this.query().get('status');
+    return value !== null && Object.hasOwn(ORDER_STATUS_LABELS, value) ? value : 'PENDING';
+  });
   readonly scenario = signal('ready');
   readonly scenarioMessages: Record<string, string> = {
     ready: 'Aktuelle Beispielbindung erfüllt: menschlicher LIMIT-Auftrag, Paperkonto, SPY, Strategie v1 und frische Reconciliation. Keine reale Riskfreigabe.',
@@ -80,16 +102,64 @@ export class PrototypeComponent {
   experience = 'Neu im Thema'; horizon = 'Noch offen'; instrument = 'SPY'; side = 'BUY'; quantity = '1'; limit = '100.00';
   question = 'Erholen sich Techaktien nach starken Kursrückgängen binnen einer Woche?';
   readonly filter = signal('all');
-  readonly orderValid = computed(() => this.healthy() && this.scenario() === 'ready');
+  private readonly paperReview = signal<PaperReview | null>(null);
+  readonly reviewStage = computed(() => {
+    const review = this.paperReview();
+    return this.healthy() && this.knownObject() && this.scenario() === 'ready' && review?.strategy === this.query().get('strategy')
+      ? review?.stage ?? null : null;
+  });
   constructor() {
+    this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (this.screen() === 'order' && event instanceof NavigationStart && event.navigationTrigger === 'popstate') this.invalidatePaperReview();
+    });
     effect(() => {
+      if (this.screen() === 'order' && (!this.healthy() || !this.knownObject())) this.invalidatePaperReview();
       if (this.state() === 'unauthorized') this.clearDrafts();
     });
   }
   validFields(): boolean { return this.instrument === 'SPY' && this.side === 'BUY' && this.quantity === '1' && this.limit === '100.00'; }
-  plan(): void { this.approved.set(false); this.notice.set(this.validFields() ? 'Entwurf lokal geprüft: SPY / BUY / 1 / LIMIT 100.00 USD. Keine Reservation und kein Brokerkontakt.' : 'Diese feste Prototypfixture unterstützt ausschließlich SPY / BUY / Menge 1 / LIMIT 100.00 USD. Andere Eingaben werden nicht ersetzt; bitte korrigieren oder verwerfen.'); }
-  confirm(): void { if (this.orderValid() && this.approved()) this.notice.set('Nur simuliert: prototype-operation-01 angenommen. Kein Kauf, kein Fill und kein Brokerkontakt. Statusansicht öffnen.'); }
-  inspect(): void { this.notice.set('Denselben synthetischen Vorgang prototype-operation-01 erneut gelesen. Ausgang bleibt UNKNOWN; keine Ersatzorder und keine Budgetfreigabe.'); }
+  invalidatePaperReview(): void {
+    this.paperReview.set(null);
+    this.approved.set(false);
+    this.notice.set('');
+  }
+  selectPaperScenario(value: string): void {
+    this.scenario.set(value);
+    if (value !== 'ready') this.invalidatePaperReview();
+  }
+  restartPaperReview(): void {
+    this.invalidatePaperReview();
+    this.scenario.set('ready');
+  }
+  plan(): void {
+    this.invalidatePaperReview();
+    if (!this.healthy() || !this.knownObject() || this.phase()) return;
+    if (!this.validFields()) {
+      this.notice.set('In dieser Demo ist nur der Kauf von 1 Stück SPY bis 100 USD möglich. Andere Eingaben werden nicht ersetzt.');
+      return;
+    }
+    this.scenario.set('ready');
+    this.paperReview.set({ strategy: this.query().get('strategy'), stage: 'preview' });
+  }
+  async advancePaperReview(from: 'preview' | 'risk', to: 'risk' | 'confirm'): Promise<void> {
+    if (this.phase() !== from || this.reviewStage() !== from) return;
+    this.approved.set(false);
+    const review = { strategy: this.query().get('strategy'), stage: to };
+    this.paperReview.set(review);
+    try {
+      const navigated = await this.router.navigate([], { relativeTo: this.route, queryParams: { phase: to }, queryParamsHandling: 'merge' });
+      if (navigated) return;
+    } finally {
+      if (this.paperReview() === review && this.phase() !== to) this.invalidatePaperReview();
+    }
+  }
+  confirm(): void {
+    if (this.phase() !== 'confirm' || this.reviewStage() !== 'confirm' || !this.approved()) return;
+    this.paperReview.set({ strategy: this.query().get('strategy'), stage: 'submitted' });
+    this.approved.set(false);
+    this.notice.set('Die Demo hat die Anfrage angenommen. Es wurde kein Kauf ausgeführt und nichts übermittelt.');
+  }
+  inspect(): void { this.notice.set('Derselbe Vorgang wurde erneut geprüft. Der Ausgang bleibt ungeklärt. Ersatzauftrag und Budget bleiben gesperrt.'); }
   resetInterpretation(): void { this.interpretationConfirmed.set(false); this.approximationAccepted.set(false); }
-  clearDrafts(): void { this.question = ''; this.quantity = ''; this.limit = ''; this.approved.set(false); this.localConfirmed.set(false); this.resetInterpretation(); this.notice.set('Flüchtige Entwürfe verworfen. Keine Verarbeitung gestartet.'); }
+  clearDrafts(): void { this.question = ''; this.quantity = ''; this.limit = ''; this.invalidatePaperReview(); this.localConfirmed.set(false); this.resetInterpretation(); this.notice.set('Flüchtige Entwürfe verworfen. Keine Verarbeitung gestartet.'); }
 }

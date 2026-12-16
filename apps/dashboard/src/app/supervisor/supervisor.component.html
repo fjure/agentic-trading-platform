@@ -7,9 +7,9 @@
 </mat-toolbar>
 
 <div class="shell">
-  <aside class="sidebar" aria-label="Hauptnavigation">
+  <aside class="sidebar">
     <div class="sidebar-heading">SUPERVISION</div>
-    <nav>
+    <nav aria-label="Betriebsbereiche">
       <button mat-button type="button" [class.active]="paperActive()" [attr.aria-current]="paperActive() ? 'page' : null" (click)="selectPaper()">Alpaca Paper</button>
       @for (nav of navigation; track nav.view) {
         <button mat-button type="button" [class.active]="!paperActive() && active() === nav.view" [attr.aria-current]="!paperActive() && active() === nav.view ? 'page' : null" (click)="select(nav.view)">{{ nav.label }}</button>

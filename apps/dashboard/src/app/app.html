@@ -1,19 +1,19 @@
 <a class="skip" href="#main-content" (click)="$event.preventDefault(); mainContent.focus()">Zum Seiteninhalt</a>
-<header class="shell-header">
+<header class="shell-header" [class.light-shell]="lightFrame()">
   <button #menu mat-button class="menu" (click)="drawer.toggle()" [attr.aria-expanded]="drawer.opened" aria-controls="navigation">Menü</button>
-  <a routerLink="/home" class="brand">Agentic Trading Lab</a>
-  <span class="scope">Research &amp; Paper · LIVE gesperrt</span>
-  <a mat-stroked-button routerLink="/operations" fragment="alpaca-paper">Paperkontrollen / Pause / Kill</a>
+  <a [routerLink]="prototype() ? '/prototype/home' : '/home'" class="brand">Agentic Trading Lab</a>
+  <span class="scope">{{ prototype() ? 'Übung · kein Echtgeldhandel' : 'Research & Paper · LIVE gesperrt' }}</span>
+  <a mat-stroked-button routerLink="/operations" fragment="alpaca-paper">{{ prototype() ? 'Paper-Kontrollen' : 'Paperkontrollen / Pause / Kill' }}</a>
 </header>
-<mat-sidenav-container>
+<mat-sidenav-container [class.light-shell]="lightFrame()">
   <mat-sidenav #drawer id="navigation" [mode]="narrow() ? 'over' : 'side'" [opened]="!narrow()" (closedStart)="narrow() && menu.focus()">
     <nav aria-label="Hauptnavigation">
       @for (item of navigation; track item[0]) {
-        <a [routerLink]="item[0]" routerLinkActive="current" ariaCurrentWhenActive="page" (click)="closeNavigation(drawer)">{{ item[1] }}</a>
+        <a [routerLink]="prototype() && item[0] !== '/operations' ? '/prototype' + item[0] : item[0]" routerLinkActive="current" ariaCurrentWhenActive="page" (click)="closeNavigation(drawer)">{{ item[1] }}</a>
       }
-      <a routerLink="/onboarding" (click)="closeNavigation(drawer)">Einführung / Präferenzen</a>
+      <a [routerLink]="prototype() ? '/prototype/onboarding' : '/onboarding'" routerLinkActive="current" ariaCurrentWhenActive="page" (click)="closeNavigation(drawer)">{{ prototype() ? 'Einführung' : 'Einführung / Präferenzen' }}</a>
     </nav>
-    <p class="nav-note">Menschliche UX-Freigabe ausstehend</p>
+    @if (!prototype()) { <p class="nav-note">Menschliche UX-Freigabe ausstehend</p> }
   </mat-sidenav>
   <mat-sidenav-content>
     <main #mainContent id="main-content" tabindex="-1">

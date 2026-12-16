@@ -41,6 +41,33 @@ test.beforeEach(async ({ request }) => {
   await control(request, 'reset');
 });
 
+test('Daten und Betrieb uses the light workspace and keeps safety controls usable at 320px', async ({ page, request }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.route(/https:\/\/fonts\.(?:googleapis|gstatic)\.com\//, route => route.abort());
+  await activate(page, request);
+  await page.goto('/operations');
+
+  const workspace = page.locator('atl-supervisor');
+  await expect(workspace.getByRole('heading', { name: 'Paper-Supervisor' })).toBeVisible();
+  await expect(workspace).toHaveCSS('font-family', /Geist.*, Arial/);
+  await expect(page.locator('.shell-header')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  const kill = workspace.getByRole('button', { name: 'Kill-Switch aktivieren', exact: true });
+  await expect(kill).toBeVisible();
+  await kill.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
+  expect((await state(request)).writes).toHaveLength(0);
+
+  await workspace.getByRole('button', { name: 'Alpaca Paper', exact: true }).click();
+  await expect(workspace.getByRole('heading', { name: 'Alpaca Paper', exact: true }).first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await workspace.getByRole('button', { name: 'Audit', exact: true }).click();
+  await expect(workspace.getByRole('columnheader', { name: 'Eintrag' })).toHaveCSS('font-family', /Geist.*, Arial/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('the browser starts unauthenticated, activates locally, and reloads from a fresh snapshot', async ({ page, request }) => {
   await page.goto('/');
   await expect.poll(async () => (await state(request)).requests.some(r => r.path === '/api/v1/snapshot')).toBeTruthy();
@@ -276,6 +303,8 @@ test('a malformed success response retries the same command key without a second
   });
   await activate(page, request);
   await confirm(page, 'Neue Einstiege pausieren');
+  // The pending banner is already visible while the request is in flight.
+  await expect(page.locator('atl-supervisor .error-banner')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Vorgang erneut prüfen' })).toBeVisible();
   expect((await state(request)).writes).toHaveLength(1);
   await page.getByRole('button', { name: 'Vorgang erneut prüfen' }).click();

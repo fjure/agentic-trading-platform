@@ -91,7 +91,7 @@ export class ConfirmDialogComponent { readonly data = inject<DialogData>(MAT_DIA
   selector: 'atl-supervisor',
   imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatTableModule, MatToolbarModule, DemoSetupComponent, ResearchProviderSetupComponent, PaperWorkflowComponent, ResearchComponent],
   templateUrl: './supervisor.component.html',
-  styleUrl: './supervisor.component.css',
+  styleUrls: ['./supervisor.component.css', './supervisor-overview.css', './supervisor-history.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SupervisorComponent implements OnInit {

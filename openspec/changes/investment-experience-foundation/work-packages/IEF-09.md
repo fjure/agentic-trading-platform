@@ -52,3 +52,11 @@ Eigene Component-/API-/SQL-/Securityprüfungen und betroffene Regressionen mit Q
 IEF-01–08 sind technisch abgeschlossen. Die isolierte Browser- und Laufzeitprüfung für IEF-09 ist begonnen. Offene Pflichtfälle und menschliche Prüfungen sind im Paketnachweis dokumentiert. Die drei menschlichen Prüfungen sind vor Abschluss von IEF-09 durchzuführen (HUMAN_UX_VALIDATION_PENDING).
 
 Prüfevidenz, konkreter Dependencyblocker und Wiederanlauf: `docs/evidence/ief-apply-status.md`. Keine Änderung normativer Anforderungen oder Abnahmeschwellen. Issue und Taskcheckbox bleiben bis zur vollständigen Definition of Done offen.
+
+## Überarbeitung für die formative Prototypprüfung
+
+Die geprüfte Gestaltung B wird direkt im synthetischen Prototyp umgesetzt. Verständliche Haupttexte zeigen Beispielquelle, Datenstand und nächste Handlung. Exakte UTC-Zeiten, Versions-, Modell- und Quellkennungen bleiben über Details erreichbar. Historische Ergebnisse und die getrennte Eignungsprüfung führen nach Auswahl den Fokus zur jeweiligen Abschnittsüberschrift, auch auf kleinen Bildschirmen. Die simulierte Paper-Bestätigung verlangt eine frische Vorschau und Risikoprüfung für denselben Entwurf. Reload, ein direkter Link oder ein veralteter Datenstand ersetzen diese Schritte nicht. Diese Änderungen ergänzen die Testfassung für IEF-T-C06. Die menschliche Freigabe und ihre Abnahmeschwellen bleiben offen.
+
+Der zweite A/B-Vergleich führt zur hellen Gestaltung mit Geist und orangefarbenen Aktionen. Der Überblick zeigt bestätigtes Guthaben, Bestand sowie die Datenlücken für Marktwert und Wertentwicklung. Bei 320 CSS-Pixeln stehen die Portfolioanalyse und der Einstieg zum ungeklärten Vorgang jeweils früh auf ihrer Seite. Quellfilter und exakte Vorgangsdetails bleiben verfügbar. Der Browser prüft diese Darstellung auch mit der Ersatzschrift Arial.
+
+Der Bereich „Daten und Betrieb“ nutzt denselben hellen Rahmen. Verbindungs- und Fehlerzustände bleiben durch Text und Farbe erkennbar. Sicherheitskontrollen und Bestätigungsdialoge bleiben auch bei 320 CSS-Pixeln erreichbar. Die Styles sind nach Darstellungsaufgabe gegliedert und werden gegen die bestehenden Angular-Größenbudgets geprüft.

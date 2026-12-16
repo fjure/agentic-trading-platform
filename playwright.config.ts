@@ -1,5 +1,7 @@
 import { defineConfig } from './apps/dashboard/node_modules/@playwright/test/index.mjs';
 
+const baseURL = `http://127.0.0.1:${Number(process.env.IEF_E2E_PORT ?? 4200)}`;
+
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: '**/*.spec.ts',
@@ -10,7 +12,7 @@ export default defineConfig({
   reporter: [['list']],
   outputDir: './.tooling/output/playwright',
   use: {
-    baseURL: 'http://127.0.0.1:4200',
+    baseURL,
     browserName: 'chromium',
     screenshot: 'off',
     trace: 'off',
@@ -18,7 +20,7 @@ export default defineConfig({
   },
   webServer: {
     command: 'node tests/e2e/server.mjs',
-    url: 'http://127.0.0.1:4200/__test/ready',
+    url: `${baseURL}/__test/ready`,
     reuseExistingServer: false,
     timeout: 15_000,
   },

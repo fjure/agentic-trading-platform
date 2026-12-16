@@ -20,7 +20,7 @@ test('all ten prototype screens deep link and reload without API, persistence, o
   for (const [path, title] of screens) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    await expect(page.getByText('Klickbarer Prototyp v1 · synthetische Daten', { exact: true })).toBeVisible();
+    await expect(page.getByText('Klickbarer Prototyp · Üben mit Beispieldaten', { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
   }
@@ -46,8 +46,10 @@ test('J1 and J2 explicitly choose demo and confirm local analysis, retaining sta
   await expect(page.getByRole('button', { name: 'Simulierten Analysebefund öffnen' })).toBeDisabled();
   await page.getByRole('checkbox', { name: /Diese Demoquelle/ }).check();
   await click(page, 'Simulierten Analysebefund öffnen');
+  await page.getByText('Quelle und Methode', { exact: true }).click();
   await expect(page.getByText('PORTFOLIO_ANALYSIS / analysis-prototype-01', { exact: true })).toBeVisible();
   await page.reload();
+  await page.getByText('Quelle und Methode', { exact: true }).click();
   await expect(page.getByText('DEMO / prototype-demo-01 / snapshot-v1 / ledger-v1', { exact: true })).toBeVisible();
   await click(page, 'Analyse im Verlauf ansehen');
   await click(page, 'Analysequelle öffnen');
@@ -58,39 +60,86 @@ test('J3/J5 full evidence-eligibility-plan-preview-risk-confirm-status-activity 
   const calls = recordApi(page);
   await page.goto('/prototype/strategies');
   await click(page, 'Strategie verstehen');
-  await click(page, 'Historische Evidenz ansehen');
+  await click(page, 'Historische Ergebnisse ansehen');
+  await page.getByText('Daten und Testabschnitte', { exact: true }).click();
   await expect(page.getByText(/2025-01-01T00:00:00Z/)).toBeVisible();
-  await click(page, 'Aktuelle Paper-Eignung getrennt prüfen');
+  await click(page, 'Eignung für das Übungskonto prüfen');
+  await page.getByText('Prüfgrund und Testzustand', { exact: true }).click();
   await page.getByLabel('Sicherheitsfall simulieren').selectOption('stale');
   await expect(page.getByText('Gesperrt: keine Bestätigung und keine automatische Entsperrung.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Separaten menschlichen Paperplan vorbereiten' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Übungsauftrag vorbereiten' })).toHaveCount(0);
   await page.getByLabel('Sicherheitsfall simulieren').selectOption('ready');
-  await click(page, 'Separaten menschlichen Paperplan vorbereiten');
-  await page.getByLabel('Menge (exakter Decimalwert)').fill('2');
-  await page.getByRole('button', { name: 'Plan lokal prüfen (Simulation)' }).click();
+  await click(page, 'Übungsauftrag vorbereiten');
+  await page.getByLabel('Stückzahl').fill('2');
+  await page.getByRole('button', { name: 'Auftrag prüfen' }).click();
   await expect(page.getByText(/Andere Eingaben werden nicht ersetzt/)).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Gebundene Beispielvorschau öffnen' })).toHaveCount(0);
-  await page.getByLabel('Menge (exakter Decimalwert)').fill('1');
-  await page.getByRole('button', { name: 'Plan lokal prüfen (Simulation)' }).click();
-  await click(page, 'Gebundene Beispielvorschau öffnen');
-  await click(page, 'Lesende Risk-Vorprüfung ansehen');
+  await expect(page.getByRole('link', { name: 'Vorschau öffnen' })).toHaveCount(0);
+  await page.getByLabel('Stückzahl').fill('1');
+  await page.getByRole('button', { name: 'Auftrag prüfen' }).click();
+  await click(page, 'Vorschau öffnen');
+  await page.getByRole('button', { name: 'Risiken prüfen' }).click();
   await expect(page).toHaveURL(/strategy=trend-long-flat/);
-  await page.getByLabel('Risk- und Recoveryfall').selectOption('unknown');
-  await expect(page.getByRole('link', { name: 'Zur menschlichen Bestätigung' })).toHaveCount(0);
-  await page.getByLabel('Risk- und Recoveryfall').selectOption('ready');
-  await click(page, 'Zur menschlichen Bestätigung');
-  await expect(page.getByText(/Ihre Bestätigung würde eine Anforderung an die Paper-Infrastruktur übermitteln/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Diese Paperanforderung simuliert bestätigen' })).toBeDisabled();
-  await page.getByRole('checkbox', { name: /Ich bestätige genau/ }).check();
-  await page.getByRole('button', { name: 'Diese Paperanforderung simuliert bestätigen' }).click();
-  await click(page, 'Angenommenen Beispielvorgang ansehen');
-  await expect(page.getByRole('heading', { name: 'Bestehender Vorgang · PENDING' })).toBeVisible();
+  await page.getByRole('button', { name: 'Weiter zur Bestätigung' }).click();
+  await expect(page.getByText(/Im verbundenen Übungskonto würde dieser Klick einen simulierten Auftrag anstoßen/)).toBeVisible();
+  const confirm = page.getByRole('button', { name: 'Anfrage in der Demo bestätigen' });
+  await expect(confirm).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Ich bestätige diesen Auftrag in der Demo.' }).check();
+  await confirm.click();
+  await expect(confirm).toBeDisabled();
+  await click(page, 'Angenommene Anfrage ansehen');
+  await expect(page.getByRole('heading', { name: 'Anfrage angenommen' })).toBeVisible();
   await click(page, 'Vorgang in Aktivität ansehen');
   await click(page, 'Bestehenden Vorgang öffnen');
-  await expect(page.getByRole('heading', { name: 'Bestehender Vorgang · UNKNOWN' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ausgang ungeklärt' })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Bestehenden Vorgang erneut prüfen' }).click();
-  await expect(page.getByText(/Denselben synthetischen Vorgang/)).toBeVisible();
+  await expect(page.getByText(/Derselbe Vorgang wurde erneut geprüft/)).toBeVisible();
+  expect(calls).toEqual([]);
+});
+
+test('Paper confirmation requires a fresh preview and risk check after Stale, reload or browser history', async ({ page }) => {
+  const calls = recordApi(page);
+  const orderPath = '/prototype/paper/orders/new?context=PAPER&strategy=trend-long-flat&version=1';
+  const confirm = page.getByRole('button', { name: 'Anfrage in der Demo bestätigen' });
+  const blocked = page.getByText('Die Bestätigung ist gesperrt.', { exact: false });
+  const approval = page.getByRole('checkbox', { name: 'Ich bestätige diesen Auftrag in der Demo.' });
+
+  const startReview = async () => {
+    await click(page, 'Neue Vorschau vorbereiten');
+    await expect(page).toHaveURL(new RegExp('strategy=trend-long-flat.*version=1'));
+    await page.getByRole('button', { name: 'Auftrag prüfen' }).click();
+    await click(page, 'Vorschau öffnen');
+    await page.getByRole('button', { name: 'Risiken prüfen' }).click();
+    await page.getByRole('button', { name: 'Weiter zur Bestätigung' }).click();
+    await expect(confirm).toBeDisabled();
+  };
+
+  await page.goto(orderPath + '&phase=confirm');
+  await expect(blocked).toBeVisible();
+  await expect(approval).toHaveCount(0);
+  await startReview();
+  await approval.check();
+  await page.getByText('Prüfzustand simulieren', { exact: true }).click();
+  const scenario = page.getByLabel('Prüfzustand', { exact: true });
+  await scenario.selectOption('stale');
+  await expect(blocked).toBeVisible();
+  await expect(confirm).toHaveCount(0);
+  await scenario.selectOption('ready');
+  await expect(confirm).toHaveCount(0);
+  await page.reload();
+  await expect(blocked).toBeVisible();
+  await expect(confirm).toHaveCount(0);
+  await startReview();
+  await approval.check();
+  await page.goBack();
+  await page.goForward();
+  await expect(blocked).toBeVisible();
+  await expect(approval).toHaveCount(0);
+  await startReview();
+  await approval.check();
+  await confirm.click();
+  await expect(confirm).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'Angenommene Anfrage ansehen' })).toBeVisible();
   expect(calls).toEqual([]);
 });
 
@@ -100,7 +149,7 @@ test('J4 preserves research semantics and requires separate approximation accept
   const question = page.getByLabel('Originalfrage (nur flüchtiger Prototypentwurf)');
   await question.fill('Synthetische geänderte Frage');
   await page.getByRole('checkbox', { name: 'Offene Fragen und Original im Beispiel bestätigen' }).check();
-  await expect(page.getByRole('heading', { name: 'Testbarkeit: INSUFFICIENT_DATA / REQUIRES_NEW_STRATEGY' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Die Frage lässt sich noch nicht testen' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ersatzhypothese als separaten Entwurf ansehen' })).toHaveCount(0);
   await page.getByRole('checkbox', { name: 'Diese andere Frage bewusst als neuen Entwurf annehmen' }).check();
   await question.fill('Eine zweite synthetische Frage');
@@ -110,7 +159,7 @@ test('J4 preserves research semantics and requires separate approximation accept
   await expect(page.getByRole('checkbox', { name: 'Diese andere Frage bewusst als neuen Entwurf annehmen' })).not.toBeChecked();
   await page.getByRole('checkbox', { name: 'Diese andere Frage bewusst als neuen Entwurf annehmen' }).check();
   await click(page, 'Ersatzhypothese als separaten Entwurf ansehen');
-  await expect(page.getByText(/Keine Bestätigung für einzelne Techaktien/)).toBeVisible();
+  await expect(page.getByText(/sagt nichts darüber aus, ob sich einzelne Techaktien nach einem Rückgang binnen einer Woche erholen/)).toBeVisible();
   await page.goBack();
   await page.reload();
   await expect(question).toHaveValue('Erholen sich Techaktien nach starken Kursrückgängen binnen einer Woche?');
@@ -127,7 +176,7 @@ test('all ten screens expose recovery states; new paper approval remains blocked
     }
   }
   await page.goto('/prototype/paper/orders/new?phase=confirm&view=offline');
-  await expect(page.getByRole('button', { name: 'Diese Paperanforderung simuliert bestätigen' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Anfrage in der Demo bestätigen' })).toHaveCount(0);
 });
 
 test('J6 all nine failure scenarios name a safe next step and keep same UNKNOWN operation', async ({ page }) => {
@@ -141,7 +190,8 @@ test('J6 all nine failure scenarios name a safe next step and keep same UNKNOWN 
   await click(page, 'Denselben ungeklärten Vorgang lesen');
   await expect(page).toHaveURL(/phase=status&status=UNKNOWN/);
   await page.reload();
-  await expect(page.getByText('prototype-operation-01 / prototype-key-01', { exact: true })).toBeVisible();
+  await page.getByText('Vorgangsdetails', { exact: true }).click();
+  await expect(page.getByText(/prototype-operation-01 \/ prototype-key-01/)).toBeVisible();
   expect(calls).toEqual([]);
 });
 

@@ -1,0 +1,132 @@
+:host {
+  --mat-sys-body-large-font: var(--experience-font);
+  --mat-sys-body-medium-font: var(--experience-font);
+  --mat-sys-body-small-font: var(--experience-font);
+  --mat-sys-label-large-font: var(--experience-font);
+  --mat-stepper-container-text-font: var(--experience-font);
+  --mat-stepper-header-label-text-font: var(--experience-font);
+  --mat-checkbox-label-text-font: var(--experience-font);
+  --mat-form-field-container-text-font: var(--experience-font);
+  --mat-form-field-outlined-label-text-font: var(--experience-font);
+  --mat-form-field-subscript-text-font: var(--experience-font);
+  --mat-button-filled-label-text-font: var(--experience-font);
+  --mat-button-outlined-label-text-font: var(--experience-font);
+  --mat-button-text-label-text-font: var(--experience-font);
+}
+
+mat-stepper {
+  --mat-stepper-container-color: var(--experience-surface);
+  --mat-stepper-header-selected-state-icon-background-color: var(--experience-accent);
+  --mat-stepper-header-edit-state-icon-background-color: var(--experience-accent);
+  --mat-stepper-header-done-state-icon-background-color: var(--experience-accent);
+  --mat-stepper-header-selected-state-icon-foreground-color: #fff;
+  --mat-stepper-header-edit-state-icon-foreground-color: #fff;
+  --mat-stepper-header-done-state-icon-foreground-color: #fff;
+}
+
+.step-complete {
+  display: block;
+  width: .32rem;
+  height: .58rem;
+  border: solid currentColor;
+  border-width: 0 .14rem .14rem 0;
+  transform: translateY(-.1rem) rotate(45deg);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin: 1.5rem 0;
+}
+
+a[mat-button],
+a[mat-flat-button],
+a[mat-stroked-button],
+button {
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  margin: .25rem .25rem .25rem 0;
+  white-space: normal;
+  font-family: var(--experience-font);
+  border-radius: var(--experience-control-radius);
+  --mat-button-filled-label-text-weight: 600;
+  --mat-button-outlined-label-text-weight: 600;
+  --mat-button-text-label-text-weight: 600;
+}
+
+:is(a, button)[mat-flat-button] {
+  --mat-button-filled-container-color: var(--experience-accent);
+  --mat-button-filled-label-text-color: #fff;
+}
+
+:is(a, button)[mat-flat-button]:not(:disabled):hover {
+  --mat-button-filled-container-color: var(--experience-accent-hover);
+}
+
+:is(a, button)[mat-stroked-button] {
+  --mat-button-outlined-label-text-color: var(--experience-link);
+  --mat-button-outlined-outline-color: #b7b7bb;
+}
+
+:is(a, button)[mat-button] {
+  --mat-button-text-label-text-color: var(--experience-link);
+}
+
+a { color: var(--experience-link); }
+
+label:not(.select-label) {
+  display: block;
+  margin: .75rem 0 .25rem;
+  font-weight: 600;
+}
+
+select {
+  max-width: 100%;
+  min-height: 44px;
+  padding: .5rem;
+  border: 1px solid #89898f;
+  border-radius: var(--experience-control-radius);
+  background: var(--experience-surface);
+  color: var(--experience-ink);
+  font: inherit;
+}
+
+.select-label {
+  display: grid;
+  align-content: start;
+  gap: .5rem;
+}
+
+mat-form-field {
+  min-width: 0;
+  width: 100%;
+}
+
+input,
+textarea { font-family: var(--experience-font); }
+
+mat-checkbox {
+  display: block;
+  margin: 1rem 0;
+}
+
+@media (max-width: 767px) {
+  mat-stepper { --mat-stepper-header-height: 48px; }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions > * { text-align: center; }
+}
